@@ -43,6 +43,10 @@ public final class SingleFileLoader<C extends ProblemCoordinate<C>> {
                 lines.add(line);
                 line = r.readLine();
             }
+
+            for (int i = lines.size() - 1; i >= 0 && lines.get(i).isBlank(); i--) {
+                lines.remove(i);
+            }
             return lines;
         } finally {
             if (is != null) {
