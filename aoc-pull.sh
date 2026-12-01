@@ -2,8 +2,10 @@
 set -euo pipefail
 
 # Usage: ./aoc-pull.sh [year day]
-# Defaults to today's year/day. The session cookie is read from $AOC_SESSION
-# if set, otherwise pulled straight from your Firefox profile (needs sqlite3).
+# Defaults to today's year/day. Downloads the puzzle input and generates a Java
+# boilerplate class for it (never overwrites an existing one).
+# The session cookie is read from $AOC_SESSION if set, otherwise pulled
+# straight from your Firefox profile (needs sqlite3).
 
 cd "$(dirname "$0")"
 
@@ -103,3 +105,36 @@ curl --fail --silent --show-error \
 
 mv "$TMP" "$OUT_FILE"
 echo "Saved $(wc -l < "$OUT_FILE") lines to ${OUT_FILE}"
+
+# --- Java boilerplate -----------------------------------------------------
+
+JAVA_DIR="aoc/src/main/java/com/rev/puzzles/aoc/problems/y${YEAR}"
+JAVA_FILE="${JAVA_DIR}/D${DAY_PAD}.java"
+
+if [[ -e "$JAVA_FILE" ]]; then
+  echo "Skipping ${JAVA_FILE} (already exists)"
+else
+  mkdir -p "$JAVA_DIR"
+  cat > "$JAVA_FILE" <<EOF
+package com.rev.puzzles.aoc.problems.y${YEAR};
+
+import com.rev.puzzles.aoc.framework.AocProblemI;
+import com.rev.puzzles.framework.framework.ProblemResourceLoader;
+
+import java.util.List;
+
+public final class D${DAY_PAD} {
+
+    @AocProblemI(year = ${YEAR}, day = ${DAY}, part = 1)
+    public long partOneImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
+        return 0L;
+    }
+
+    @AocProblemI(year = ${YEAR}, day = ${DAY}, part = 2)
+    public long partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
+        return 0L;
+    }
+}
+EOF
+  echo "Created ${JAVA_FILE}"
+fi
