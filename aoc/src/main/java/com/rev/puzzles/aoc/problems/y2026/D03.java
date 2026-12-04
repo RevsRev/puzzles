@@ -43,7 +43,8 @@ public final class D03 {
                 }
 
                 for (int k = i; k < chars.length; k++) {
-                    for (int l = j + 1; l < chars[0].length; l++) { //don't search directly below (l == j) to prevent overcounting
+                    for (int l = j + 1; l < chars[0].length; l++) { //don't search directly below (l == j)
+                                                                    // to prevent overcounting
                         if (chars[k][l] == '#') { //second corner candidate
                             if (k == i && l == j) {
                                 continue;
