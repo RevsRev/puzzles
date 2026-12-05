@@ -55,29 +55,26 @@ public final class D02 {
     }
 
     private boolean isValidId(final long id) {
-        String s = "" + id;
+        final char[] s = ("" + id).toCharArray();
 
-        if (s.length() % 2 == 1) {
+        if (s.length % 2 == 1) {
             return true;
         }
-        final String firstHalf = s.substring(0, s.length() / 2);
-        final String secondHalf = s.substring(s.length() / 2);
-        return !firstHalf.equals(secondHalf);
+        return !Arrays.equals(s, 0, s.length / 2, s, s.length / 2, s.length);
     }
 
     private static boolean isValidIdPart2(final long id) {
-        String s = "" + id;
+        final char[] asChars = ("" + id).toCharArray();
 
-        for (int bucketSize = 1; bucketSize <= s.length() / 2; bucketSize++) {
-            if (s.length() % bucketSize != 0) {
+        for (int bucketSize = 1; bucketSize <= asChars.length / 2; bucketSize++) {
+            if (asChars.length % bucketSize != 0) {
                 continue;
             }
-            String previous = s.substring(0, bucketSize);
-            final int numBuckets = s.length() / bucketSize;
+            final int numBuckets = asChars.length / bucketSize;
             boolean isValidBucketSize = false;
             for (int j = 1; j < numBuckets; j++) {
-                String next = s.substring(j * bucketSize, (j + 1) * bucketSize);
-                if (!previous.equals(next)) {
+                if (!Arrays.equals(asChars, 0, bucketSize, asChars, j * bucketSize, (j + 1) * bucketSize))
+                {
                     isValidBucketSize = true;
                     break;
                 }
