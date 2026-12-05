@@ -8,13 +8,11 @@ import org.ojalgo.optimisation.ExpressionsBasedModel;
 import org.ojalgo.optimisation.Optimisation;
 import org.ojalgo.optimisation.Variable;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Queue;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -41,6 +39,7 @@ public final class D10 {
         for (final Map.Entry<char[], List<Set<Integer>>> stateAndButtons : statesAndButtons.entrySet()) {
             totalPresses += computeNumPressesToTurnOn(stateAndButtons.getKey(), stateAndButtons.getValue());
         }
+
         return totalPresses;
     }
 
@@ -107,45 +106,26 @@ public final class D10 {
     }
 
     private long computeNumPressesToTurnOn(final char[] target, final List<Set<Integer>> buttons) {
-        final Queue<List<Set<Integer>>> attempts = new ArrayDeque<>();
-        buttons.forEach(b -> {
-            attempts.add(List.of(b));
-        });
-
-        while (!attempts.isEmpty()) {
-
-            final List<Set<Integer>> pop = attempts.poll();
-            char[] startState = new char[target.length];
-            for (int i = 0; i < target.length; i++) {
-                startState[i] = '.';
-            }
-
-            for (final Set<Integer> integers : pop) {
-                for (final int lightIndex : integers) {
-                    startState[lightIndex] = startState[lightIndex] == '.' ? '#' : '.';
+        int minNumPresses = Integer.MAX_VALUE;
+        final int size = 1 << buttons.size();
+        final char[] state = new char[target.length];
+        for (int i = 0; i < size; i++) {
+            Arrays.fill(state, '.');
+            int numPresses = 0;
+            for (int bitmask = 0; bitmask < buttons.size(); bitmask++) {
+                if ((i & (1 << bitmask)) != 0) {
+                    numPresses++;
+                    final Set<Integer> flips = buttons.get(bitmask);
+                    for (final int flip : flips) {
+                        state[flip] = state[flip] == '.' ? '#' : '.';
+                    }
                 }
             }
-
-            boolean solutionFound = true;
-            for (int i = 0; i < target.length; i++) {
-                if (startState[i] != target[i]) {
-                    solutionFound = false;
-                    break;
-                }
-            }
-
-            if (solutionFound) {
-                return pop.size();
-            }
-
-            for (final Set<Integer> button : buttons) {
-                final List<Set<Integer>> nextButtons = new ArrayList<>(pop);
-                if (!nextButtons.contains(button)) {
-                    nextButtons.add(button);
-                    attempts.add(nextButtons);
-                }
+            if (Arrays.equals(state, target)) {
+                minNumPresses = Math.min(minNumPresses, numPresses);
             }
         }
-        throw new ProblemExecutionException("Could not solve problem!");
+        return minNumPresses;
     }
+
 }
