@@ -73,8 +73,7 @@ public final class D02 {
             final int numBuckets = asChars.length / bucketSize;
             boolean isValidBucketSize = false;
             for (int j = 1; j < numBuckets; j++) {
-                if (!Arrays.equals(asChars, 0, bucketSize, asChars, j * bucketSize, (j + 1) * bucketSize))
-                {
+                if (!Arrays.equals(asChars, 0, bucketSize, asChars, j * bucketSize, (j + 1) * bucketSize)) {
                     isValidBucketSize = true;
                     break;
                 }
