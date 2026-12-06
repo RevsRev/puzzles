@@ -10,4 +10,6 @@ public @interface AocProblemI {
     int day();
 
     int part();
+
+    String solved() default "";
 }

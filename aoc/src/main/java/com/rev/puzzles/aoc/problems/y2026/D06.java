@@ -17,7 +17,7 @@ import java.util.stream.Stream;
 
 public final class D06 {
 
-    @AocProblemI(year = 2026, day = 6, part = 1)
+    @AocProblemI(year = 2026, day = 6, part = 1, solved = "1282")
     public long partOneImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final Map<Long, List<Long>> connections = createConnections(resourceLoader);
 

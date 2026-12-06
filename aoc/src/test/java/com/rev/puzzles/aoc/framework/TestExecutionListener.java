@@ -1,6 +1,7 @@
 package com.rev.puzzles.aoc.framework;
 
 import com.rev.puzzles.framework.framework.ExecutorListener;
+import com.rev.puzzles.framework.framework.problem.ProblemCoordinate;
 import com.rev.puzzles.framework.framework.problem.ProblemResult;
 import lombok.Getter;
 
@@ -8,9 +9,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Getter
-public final class TestExecutionListener implements ExecutorListener<AocCoordinate> {
+public final class TestExecutionListener<C extends ProblemCoordinate<C>> implements ExecutorListener<C> {
 
-    private final List<ProblemResult<AocCoordinate, ?>> results = new ArrayList<>();
+    private final List<ProblemResult<C, ?>> results = new ArrayList<>();
 
     @Override
     public void executorStarted() {
@@ -18,7 +19,7 @@ public final class TestExecutionListener implements ExecutorListener<AocCoordina
     }
 
     @Override
-    public void problemSolved(final ProblemResult<AocCoordinate, ?> result) {
+    public void problemSolved(final ProblemResult<C, ?> result) {
         results.add(result);
     }
 
@@ -28,7 +29,11 @@ public final class TestExecutionListener implements ExecutorListener<AocCoordina
     }
 
     @Override
-    public void problemStarted(final AocCoordinate coordinate) {
+    public void problemStarted(final C coordinate) {
 
+    }
+
+    public List<ProblemResult<C, ?>> getResults() {
+        return results;
     }
 }
