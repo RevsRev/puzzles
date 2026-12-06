@@ -8,7 +8,7 @@ import java.util.List;
 
 public final class D03 {
 
-    @AocProblemI(year = 2026, day = 3, part = 1)
+    @AocProblemI(year = 2026, day = 3, part = 1, solved = "281")
     public long partOneImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
 
         final char[][] chars = LoaderUtils.linesToCharMatrix(resourceLoader.resources());
@@ -31,7 +31,7 @@ public final class D03 {
         return count;
     }
 
-    @AocProblemI(year = 2026, day = 3, part = 2)
+    @AocProblemI(year = 2026, day = 3, part = 2, solved = "944")
     public long partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final char[][] chars = LoaderUtils.linesToCharMatrix(resourceLoader.resources());
 

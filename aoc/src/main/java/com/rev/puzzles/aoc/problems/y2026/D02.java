@@ -9,7 +9,7 @@ import java.util.Map;
 
 public final class D02 {
 
-    @AocProblemI(year = 2026, day = 2, part = 1)
+    @AocProblemI(year = 2026, day = 2, part = 1, solved = "3600")
     public long partOneImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final String roygbv = "roygbvroygbv";
 
@@ -34,7 +34,7 @@ public final class D02 {
         return distance;
     }
 
-    @AocProblemI(year = 2026, day = 2, part = 2)
+    @AocProblemI(year = 2026, day = 2, part = 2, solved = "5911")
     public long partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final String roygbv = "roygbvroygbv";
 

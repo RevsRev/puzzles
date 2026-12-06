@@ -25,7 +25,7 @@ public final class D06 {
         return grid[grid.length / 2][grid.length / 2];
     }
 
-    @AocProblemI(year = 2026, day = 6, part = 2)
+    @AocProblemI(year = 2026, day = 6, part = 2, solved = "42,37")
     public String partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final Map<Long, List<Long>> connections = createConnections(resourceLoader);
 

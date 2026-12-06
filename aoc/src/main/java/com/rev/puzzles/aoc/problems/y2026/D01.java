@@ -11,14 +11,14 @@ import java.util.Map;
 
 public final class D01 {
 
-    @AocProblemI(year = 2026, day = 1, part = 1)
+    @AocProblemI(year = 2026, day = 1, part = 1, solved = "57062816")
     public long partOneImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final Comparator<Map.Entry<Integer, Integer>> comparator = (e1, e2) -> e2.getValue().compareTo(e1.getValue());
         final int[] ints = LoaderUtils.linesToIntArray(resourceLoader.resources(), s -> new String[]{s});
         return computeCountProducts(ints, comparator);
     }
 
-    @AocProblemI(year = 2026, day = 1, part = 2)
+    @AocProblemI(year = 2026, day = 1, part = 2, solved = "163021374")
     public long partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final Comparator<Map.Entry<Integer, Integer>> comparator = Map.Entry.comparingByValue();
         final int[] ints = LoaderUtils.linesToIntArray(resourceLoader.resources(), s -> new String[]{s});

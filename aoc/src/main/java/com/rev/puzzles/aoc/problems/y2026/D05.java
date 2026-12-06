@@ -12,7 +12,7 @@ import java.util.Set;
 
 public final class D05 {
 
-    @AocProblemI(year = 2026, day = 5, part = 1)
+    @AocProblemI(year = 2026, day = 5, part = 1, solved = "25836")
     public long partOneImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final List<Button> buttons =
                 Arrays.stream(resourceLoader.resources().get(0).split(" ")).map(Button::fromString).toList();
@@ -34,7 +34,7 @@ public final class D05 {
         return sum;
     }
 
-    @AocProblemI(year = 2026, day = 5, part = 2)
+    @AocProblemI(year = 2026, day = 5, part = 2, solved = "38417765")
     public long partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
 
         final List<Button> buttons =

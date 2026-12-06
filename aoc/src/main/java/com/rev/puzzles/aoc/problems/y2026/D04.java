@@ -8,7 +8,7 @@ import java.util.List;
 
 public final class D04 {
 
-    @AocProblemI(year = 2026, day = 4, part = 1)
+    @AocProblemI(year = 2026, day = 4, part = 1, solved = "8048")
     public long partOneImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final List<String> lines = resourceLoader.resources();
 
@@ -19,7 +19,7 @@ public final class D04 {
         return cost;
     }
 
-    @AocProblemI(year = 2026, day = 4, part = 2)
+    @AocProblemI(year = 2026, day = 4, part = 2, solved = "1846")
     public long partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final List<String> resources = resourceLoader.resources();
         final String barCode = String.join("", resources);
