@@ -5,13 +5,13 @@ import com.rev.puzzles.framework.framework.problem.ProblemCoordinate;
 import com.rev.puzzles.framework.framework.problem.ProblemResult;
 import lombok.Getter;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 
 @Getter
 public final class TestExecutionListener<C extends ProblemCoordinate<C>> implements ExecutorListener<C> {
 
-    private final List<ProblemResult<C, ?>> results = new ArrayList<>();
+    private final Map<C, ProblemResult<C, ?>> results = new HashMap<>();
 
     @Override
     public void executorStarted() {
@@ -20,7 +20,7 @@ public final class TestExecutionListener<C extends ProblemCoordinate<C>> impleme
 
     @Override
     public void problemSolved(final ProblemResult<C, ?> result) {
-        results.add(result);
+        results.put(result.getCoordinate(), result);
     }
 
     @Override
@@ -33,7 +33,7 @@ public final class TestExecutionListener<C extends ProblemCoordinate<C>> impleme
 
     }
 
-    public List<ProblemResult<C, ?>> getResults() {
-        return results;
+    public ProblemResult<C, ?> getResult(final C coordinate) {
+        return results.get(coordinate);
     }
 }
