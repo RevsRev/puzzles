@@ -2,6 +2,8 @@ package com.rev.puzzles.math.linalg.vec;
 
 import lombok.Getter;
 
+import java.util.Objects;
+
 public final class Vec2 {
     @Getter
     private double x;
@@ -55,5 +57,19 @@ public final class Vec2 {
             return new Vec2(0, 0);
         }
         return new Vec2(x / magnitude, y / magnitude);
+    }
+
+    @Override
+    public boolean equals(final Object o) {
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+        final Vec2 vec2 = (Vec2) o;
+        return Double.compare(x, vec2.x) == 0 && Double.compare(y, vec2.y) == 0;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(x, y);
     }
 }
