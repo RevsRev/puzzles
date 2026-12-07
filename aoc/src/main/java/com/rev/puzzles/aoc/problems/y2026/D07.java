@@ -5,7 +5,17 @@ import com.rev.puzzles.aoc.framework.AocProblemI;
 import com.rev.puzzles.aoc.framework.AocVisualisation;
 import com.rev.puzzles.framework.framework.ProblemResourceLoader;
 import com.rev.puzzles.math.linalg.vec.Vec2;
+import org.jfree.chart.ChartFactory;
+import org.jfree.chart.ChartFrame;
+import org.jfree.chart.JFreeChart;
+import org.jfree.chart.annotations.XYTextAnnotation;
+import org.jfree.chart.plot.PlotOrientation;
+import org.jfree.chart.plot.XYPlot;
+import org.jfree.chart.renderer.xy.XYLineAndShapeRenderer;
+import org.jfree.data.xy.XYSeries;
+import org.jfree.data.xy.XYSeriesCollection;
 
+import java.awt.Color;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -31,10 +41,62 @@ public final class D07
         return "%s,%s".formatted((int)point.getX(), (int)point.getY());
     }
 
-    @AocVisualisation(year = 2026, day = 7, part = 1)
+    @AocVisualisation(year = 2026, day = 7, part = 2)
     public void visualise(final ProblemResourceLoader<List<String>> resourceLoader)
     {
+        final Map<String, Set<SimpleExpression>> expressions = resolveExpressions(resourceLoader.resources());
+        final Map<String, Vec2> points = new HashMap<>();
+        expressions.forEach((key, set) -> {
+            try
+            {
+                points.put(key, getPoint(key, expressions));
+            }
+            catch (final Exception e)
+            {
+                //can't visualise this point :(
+            }
+        });
 
+        plotPoints(points);
+    }
+
+    private static void plotPoints(final Map<String, Vec2> points)
+    {
+        final XYSeries pointSeries = new XYSeries("points", false, true);
+        for (final Map.Entry<String, Vec2> entry : points.entrySet())
+        {
+            pointSeries.addOrUpdate(entry.getValue().getX(), entry.getValue().getY());
+        }
+
+        final XYSeriesCollection dataset = new XYSeriesCollection();
+        dataset.addSeries(pointSeries);
+
+        final JFreeChart scatterChart = ChartFactory.createScatterPlot(
+                "Resolved points",
+                "X",
+                "Y",
+                dataset,
+                PlotOrientation.VERTICAL,
+                true,
+                true,
+                false
+        );
+
+        final XYPlot plot = scatterChart.getXYPlot();
+        final XYLineAndShapeRenderer renderer = new XYLineAndShapeRenderer(false, true);
+        renderer.setSeriesPaint(0, Color.RED);
+        plot.setRenderer(renderer);
+
+        for (final Map.Entry<String, Vec2> entry : points.entrySet())
+        {
+            final XYTextAnnotation annotation =
+                    new XYTextAnnotation(entry.getKey(), entry.getValue().getX(), entry.getValue().getY());
+            plot.addAnnotation(annotation);
+        }
+
+        final ChartFrame frame = new ChartFrame("Plot", scatterChart);
+        frame.pack();
+        frame.setVisible(true);
     }
 
     private static Vec2 getPoint(
