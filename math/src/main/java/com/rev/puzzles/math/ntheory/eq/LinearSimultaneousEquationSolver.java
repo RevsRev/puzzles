@@ -1,5 +1,6 @@
 package com.rev.puzzles.math.ntheory.eq;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -66,7 +67,7 @@ public class LinearSimultaneousEquationSolver
         final Map<Integer, Double> solutions = new HashMap<>();
         for (int i = matrix.length - 1; i >= 0; i--)
         {
-            int unresolvedColumn = -1;
+            final List<Integer> unresolvedColumns = new ArrayList<>();
             double resolvedSum = matrix[i][matrix[i].length - 1]; //the constant term
             for (int j = 0; j < variablesIndex.size(); j++)
             {
@@ -77,15 +78,16 @@ public class LinearSimultaneousEquationSolver
                         resolvedSum += matrix[i][j] * solutions.get(j);
                     }
                     else {
-                        if (unresolvedColumn == -1) {
-                            unresolvedColumn = j;
-                        } else {
-                            throw new RuntimeException("This should never happen!");
-                        }
+                        unresolvedColumns.add(j);
                     }
                 }
             }
-            solutions.put(unresolvedColumn, -1 * resolvedSum);
+
+            if (!unresolvedColumns.isEmpty())
+            {
+                final double answer = -1 * resolvedSum / unresolvedColumns.size();
+                unresolvedColumns.forEach(k -> solutions.put(k, answer)); //if overdetermined, arbitrarily split?
+            }
         }
 
         this.solutions.putAll(solutions);
