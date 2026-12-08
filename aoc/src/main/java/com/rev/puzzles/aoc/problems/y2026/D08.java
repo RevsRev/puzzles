@@ -18,7 +18,7 @@ public final class D08 {
         return computePassword(pwStart, length, seed);
     }
 
-    @AocProblemI(year = 2026, day = 8, part = 2)
+    @AocProblemI(year = 2026, day = 8, part = 2, solved = "vbtjwbpnjcjwbpnv")
     public String partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final List<String> resources = resourceLoader.resources();
 
