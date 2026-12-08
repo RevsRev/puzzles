@@ -16,7 +16,7 @@ public final class D08 {
         final int pwStart = Integer.parseInt(resources.get(1).replace("Password start: ", "").trim());
         final int length = Integer.parseInt(resources.get(2).replace("Password length: ", "").trim());
 
-        final int arrayLength = seed.length() + (int)Sum.sumSq1toN(length + 1);
+        final int arrayLength = seed.length() + (int) Sum.sumSq1toN(length + 1);
 
         final char[] characters = new char[arrayLength];
         for (int i = 0; i < seed.length(); i++) {
@@ -50,7 +50,8 @@ public final class D08 {
 //        final List<String> resources = resourceLoader.resources();
 //
 //        final String seed = resources.get(0).replace("Seed: ", "").trim();
-//        final long pwStart = Long.parseLong(resources.get(1).replace("Password start: ", "").trim()) + 100000000000000L;
+//        final long pwStart = Long.parseLong(resources.get(1).replace("Password start: ", "").trim()) +
+//        100000000000000L;
 //        final long length = Long.parseLong(resources.get(2).replace("Password length: ", "").trim());
 //
 //        final int arrayLength = seed.length() + (int)Sum.sumSq1toN(length + 1);
