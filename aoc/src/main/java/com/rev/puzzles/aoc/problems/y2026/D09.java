@@ -8,10 +8,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Stack;
 
 public final class D09 {
 
-    public static final int[] BOUNDS = new int[]{
+    public static final int[] BOUNDS = new int[] {
             -1, 0,
             0, 1,
             1, 0,
@@ -29,7 +30,110 @@ public final class D09 {
 
     @AocProblemI(year = 2026, day = 9, part = 2)
     public long partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
-        return 0L;
+        final char[][] board = LoaderUtils.linesToCharMatrix(resourceLoader.resources());
+
+        fillBoardDeterministically(board);
+        int hashCount = count(board, '#');
+        int loopLength = board.length * board[0].length - hashCount;
+        boolean foundLoop = findLoop(board, loopLength);
+        if (!foundLoop) {
+            throw new RuntimeException("Couldn't find a loop!");
+        }
+
+        return computeScore(board);
+    }
+
+    private boolean findLoop(final char[][] board, final int loopLength) {
+        final Point p = findStart(board);
+        final Stack<Point> loop = new Stack<>();
+        loop.add(p);
+
+        return findLoop(board, loopLength, null, p, loop);
+    }
+
+    private boolean findLoop(final char[][] board, final int loopLength, final Point previous, final Point current, final Stack<Point> loop) {
+        System.out.println("Depth: " + loop.size() + " target: " + loopLength);
+        if (loop.size() == loopLength) {
+            return true;
+        }
+
+        if (current.x < 0 || current.x >= board.length || current.y >= board[0].length) {
+            return false;
+        }
+
+        if (symbolDetermined(board, current.x, current.y)) {
+            List<Point> neighbours = getNeighbours(board, current.x, current.y);
+            final Point nextPoint = neighbours.stream().filter(n -> !n.equals(previous)).findFirst().orElseThrow();
+            if (loop.contains(nextPoint)) {
+                return false;
+            }
+            loop.push(nextPoint);
+            if (findLoop(board, loopLength, current, nextPoint, loop)) {
+                return true;
+            } else {
+                loop.pop();
+            }
+        } else {
+            List<Character> characters = viableSymbols(board, current.x, current.y);
+            for (int i = 0; i < characters.size(); i++) {
+                board[current.x][current.y] = characters.get(i);
+                List<Point> neighbours = getNeighbours(board, current.x, current.y);
+                final Point nextPoint =
+                        neighbours.stream().filter(n -> !n.equals(previous)).findFirst().orElseThrow();
+                if (loop.contains(nextPoint)) {
+                    board[current.x][current.y] = '.';
+                    continue;
+                }
+                loop.push(nextPoint);
+                if (findLoop(board, loopLength, current, nextPoint, loop)) {
+                    return true;
+                } else {
+                    board[current.x][current.y] = '.';
+                    loop.pop();
+                }
+            }
+        }
+        return false;
+    }
+
+    private List<Point> getNeighbours(char[][] board, int i, int j) {
+        final char symbol = board[i][j];
+        if (symbol == '.' || symbol == '#') {
+            throw new RuntimeException("Can't get neighbours for unresolved symbol %s".formatted(symbol));
+        }
+
+        return switch (symbol) {
+            case '-' -> List.of(new Point(i, j - 1), new Point(i, j + 1));
+            case '|' -> List.of(new Point(i - 1, j), new Point(i + 1, j));
+            case 'J' -> List.of(new Point(i - 1, j), new Point(i, j - 1));
+            case 'L' -> List.of(new Point(i - 1, j), new Point(i, j + 1));
+            case '7' -> List.of(new Point(i + 1, j), new Point(i, j - 1));
+            case 'F' -> List.of(new Point(i + 1, j), new Point(i, j + 1));
+            default -> throw new RuntimeException("Can't get neighbours for unknown symbol %s".formatted(symbol));
+        };
+    }
+
+    private Point findStart(final char[][] board) {
+        for (int i = 0; i < board.length; i++) {
+            for (int j = 0; j < board.length; j++) {
+                if (board[i][j] != '.' && board[i][j] != '#') {
+                    return new Point(i, j);
+                }
+            }
+        }
+        throw new RuntimeException("Cannot find start point!");
+    }
+
+    private int count(final char[][] board, final char counting) {
+        int count = 0;
+        for (int i = 0; i < board.length; i++) {
+            for (int j = 0; j < board.length; j++) {
+                if (board[i][j] == counting) {
+                    count++;
+                }
+            }
+        }
+        return count;
     }
 
     private void fillBoardDeterministically(char[][] board) {
@@ -41,7 +145,7 @@ public final class D09 {
                     if (symbolDetermined(board, i, j)) {
                         continue;
                     }
-                    List<Character> viableSymbols = deduceSymbol(board, i, j);
+                    List<Character> viableSymbols = viableSymbols(board, i, j);
                     if (viableSymbols.size() == 1) {
                         final char deducedSymbol = viableSymbols.getFirst();
                         if (deducedSymbol != '%') {
@@ -65,7 +169,7 @@ public final class D09 {
         return false;
     }
 
-    private List<Character> deduceSymbol(final char[][] board, final int i, final int j) {
+    private List<Character> viableSymbols(final char[][] board, final int i, final int j) {
         final List<Integer> viableDirections = new ArrayList<>();
         final List<Integer> determinedDirections = new ArrayList<>();
         for (int k = 0; k < BOUNDS.length / 2; k++) {
@@ -119,7 +223,7 @@ public final class D09 {
         }
 
         if (determinedDirections.size() > 2) {
-            throw new RuntimeException("Cannot determine this tile uniquely: (%s,%s)".formatted(i,j));
+            throw new RuntimeException("Cannot determine this tile uniquely: (%s,%s)".formatted(i, j));
         }
 
         if (determinedDirections.size() == 2) {
@@ -197,5 +301,8 @@ public final class D09 {
         printTimes.put('L', 11L);
         printTimes.put('J', 13L);
         return printTimes;
+    }
+
+    private record Point(int x, int y) {
     }
 }
