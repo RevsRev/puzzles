@@ -6,6 +6,7 @@ import com.rev.puzzles.parse.LoaderUtils;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -29,50 +30,105 @@ public final class D09 {
     public long partOneImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final char[][] board = LoaderUtils.linesToCharMatrix(resourceLoader.resources());
 
-        fillBoardDeterministically(board);
+        fillBoardDeterministically(board, new ArrayList<>());
         return computeScore(board);
     }
 
-    @AocProblemI(year = 2026, day = 9, part = 2)
+    @AocProblemI(year = 2026, day = 9, part = 2, solved = "8759582636")
     public long partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final char[][] board = LoaderUtils.linesToCharMatrix(resourceLoader.resources());
 
-        fillBoardDeterministically(board);
+        fillBoardDeterministically(board, new ArrayList<>());
 
-        findStrands(board);
+        final int hashCount = getPointsForChar(board, '#').size();
+        final int loopLength = board.length * board[0].length - hashCount;
 
-        int hashCount = count(board, '#');
-        int loopLength = board.length * board[0].length - hashCount;
-        boolean foundLoop = findLoop(board, loopLength);
-        if (!foundLoop) {
+        final Set<Point> unresolved = new HashSet<>(getPointsForChar(board, '.'));
+
+        final boolean foundLoopNewWay = fillBoardDeterministicallyWithOneLoop(unresolved, board, loopLength);
+
+        if (!foundLoopNewWay) {
             throw new RuntimeException("Couldn't find a loop!");
         }
 
         return computeScore(board);
     }
 
-    private void findStrands(final char[][] board) {
-        final Set<Point> pointsInStrands = new HashSet<>();
-        final Set<List<Point>> strands = new HashSet<>();
-        for (int i = 0; i < board.length; i++) {
-            for (int j = 0; j < board.length; j++) {
-                if (board[i][j] != '.' && board[i][j] != '#' && !pointsInStrands.contains(new Point(i, j))) {
-                    List<Point> strand = computeStrand(board, i, j);
-                    strands.add(strand);
-                    pointsInStrands.addAll(strand);
+    private boolean fillBoardDeterministicallyWithOneLoop(
+            final Set<Point> unresolved,
+            final char[][] board,
+            final int loopLength) {
+
+        final Point point = unresolved.stream().min((p1, p2) -> viableSymbols(board, p1.x, p1.y).size() - viableSymbols(board, p2.x, p2.y).size()).get();
+        final List<Character> characters = viableSymbols(board, point.x, point.y);
+        for (int i = 0; i < characters.size(); i++) {
+            final List<Point> capture = new ArrayList<>();
+            unresolved.remove(point);
+            capture.add(point);
+            try {
+                board[point.x][point.y] = characters.get(i);
+                fillBoardDeterministically(board, capture, point);
+                capture.forEach(unresolved::remove);
+            } catch (Exception e) {
+                unwindCapture(board, capture);
+                unresolved.addAll(capture);
+                continue;
+            }
+
+            final Optional<Integer> maybeLoop = findAnyLoop(board, capture);
+            if (maybeLoop.isPresent()) {
+                final int foundLength = maybeLoop.get();
+                if (foundLength != loopLength) {
+                    unwindCapture(board, capture);
+                    unresolved.addAll(capture);
+                }
+                else {
+                    return true;
+                }
+            } else {
+                if (fillBoardDeterministicallyWithOneLoop(unresolved, board, loopLength)) {
+                    return true;
+                }
+                else {
+                    unwindCapture(board, capture);
+                    unresolved.addAll(capture);
                 }
             }
         }
-
-        strands.forEach(s -> System.out.printf("Strand with length: %s%n", s.size()));
-        System.out.printf("Total strand length: %s%n", pointsInStrands.size());
-
-        int hashCount = count(board, '#');
-        int loopLength = board.length * board[0].length - hashCount;
-        System.out.println("Unresolved length: %s%n".formatted(loopLength - pointsInStrands.size()));
+        unresolved.add(point);
+        return false;
     }
 
-    private List<Point> computeStrand(char[][] board, int i, int j) {
+    private boolean equalArrays(final char[][] board, final char[][] knownCorrectSolution) {
+        for (int i = 0; i < board.length; i++) {
+            if (!Arrays.equals(board[i], knownCorrectSolution[i])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private Optional<Integer> findAnyLoop(final char[][] board, final List<Point> startingPoints) {
+        for (final Point startingPoint : startingPoints) {
+            final Optional<Integer> maybeLoop = traverseLoop(board, startingPoint.x, startingPoint.y);
+            if (maybeLoop.isPresent()) {
+                return maybeLoop;
+            }
+        }
+        return Optional.empty();
+    }
+
+    private void unwindCapture(final char[][] board, final List<Point> capture) {
+        for (int i = 0; i < board.length; i++) {
+            for (int j = 0; j < board[0].length; j++) {
+                if (capture.contains(new Point(i, j))) {
+                    board[i][j] = '.';
+                }
+            }
+        }
+    }
+
+    private Optional<Integer> traverseLoop(char[][] board, int i, int j) {
         final Point p = new Point(i, j);
         List<Point> neighbours = getNeighbours(board, i, j);
         final Point forwards = neighbours.get(0);
@@ -83,7 +139,7 @@ public final class D09 {
 
         Point previous = p;
         Point current = forwards;
-        while (symbolDetermined(board, current.x, current.y)) {
+        while (symbolDetermined(board, current.x, current.y) && (queue.size() == 1 || !queue.peekLast().equals(queue.peekFirst()))) {
             queue.add(current);
             final Point finalPrevious = new Point(previous.x, previous.y);
             Point next = getNeighbours(board, current.x, current.y).stream()
@@ -94,7 +150,7 @@ public final class D09 {
 
         previous = p;
         current = backwards;
-        while (symbolDetermined(board, current.x, current.y)) {
+        while (symbolDetermined(board, current.x, current.y) && (queue.size() == 1 || !queue.peekLast().equals(queue.peekFirst()))) {
             queue.add(current);
             final Point finalPrevious = new Point(previous.x, previous.y);
             Point next = getNeighbours(board, current.x, current.y).stream()
@@ -103,7 +159,10 @@ public final class D09 {
             current = next;
         }
 
-        return queue.stream().toList();
+        if (queue.size() > 1 && queue.peekFirst().equals(queue.peekLast())) {
+            return Optional.of(queue.size() - 1);
+        }
+        return Optional.empty();
     }
 
     private boolean findLoop(final char[][] board, final int loopLength) {
@@ -187,19 +246,19 @@ public final class D09 {
         throw new RuntimeException("Cannot find start point!");
     }
 
-    private int count(final char[][] board, final char counting) {
-        int count = 0;
+    private List<Point> getPointsForChar(final char[][] board, final char counting) {
+        final List<Point> points = new ArrayList<>();
         for (int i = 0; i < board.length; i++) {
             for (int j = 0; j < board.length; j++) {
                 if (board[i][j] == counting) {
-                    count++;
+                    points.add(new Point(i, j));
                 }
             }
         }
-        return count;
+        return points;
     }
 
-    private void fillBoardDeterministically(char[][] board) {
+    private void fillBoardDeterministically(char[][] board, final List<Point> capture) {
         boolean workToDo = true;
         while (workToDo) {
             workToDo = false;
@@ -213,12 +272,52 @@ public final class D09 {
                         final char deducedSymbol = viableSymbols.getFirst();
                         if (deducedSymbol != '%') {
                             workToDo = true;
+                            capture.add(new Point(i, j));
                             board[i][j] = deducedSymbol;
                         }
                     }
                 }
             }
         }
+    }
+
+    private void fillBoardDeterministically(char[][] board, final List<Point> capture, final Point seed) {
+        final Stack<Point> check = new Stack<>();
+        check.addAll(neighbourPoints(board, seed).stream().filter(pt -> !symbolDetermined(board, pt)).toList());
+        while (!check.isEmpty()) {
+            final Point pop = check.pop();
+            if (symbolDetermined(board, pop.x, pop.y)) {
+                continue;
+            }
+            final List<Character> characters = viableSymbols(board, pop.x, pop.y);
+            if (characters.size() == 1) {
+                board[pop.x][pop.y] = characters.getFirst();
+                capture.add(pop);
+                check.addAll(neighbourPoints(board, pop).stream().filter(pt -> !symbolDetermined(board, pt)).toList());
+            }
+        }
+    }
+
+    private static List<Point> neighbourPoints(final char[][] board, final Point point) {
+        final List<Point> retval = new ArrayList<>();
+        if (point.x > 0) {
+            retval.add(new Point(point.x - 1, point.y));
+        }
+        if (point.x < board.length - 1) {
+            retval.add(new Point(point.x + 1, point.y));
+        }
+
+        if (point.y > 0) {
+            retval.add(new Point(point.x, point.y - 1));
+        }
+        if (point.y < board[0].length - 1) {
+            retval.add(new Point(point.x, point.y + 1));
+        }
+        return retval;
+    }
+
+    private static boolean symbolDetermined(final char[][] board, final Point point) {
+        return symbolDetermined(board, point.x, point.y);
     }
 
     private static boolean symbolDetermined(char[][] board, int i, int j) {
