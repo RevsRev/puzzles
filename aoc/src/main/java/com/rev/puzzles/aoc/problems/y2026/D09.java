@@ -23,29 +23,8 @@ public final class D09 {
     public long partOneImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final char[][] board = LoaderUtils.linesToCharMatrix(resourceLoader.resources());
 
-        boolean workToDo = true;
-        while (workToDo) {
-            workToDo = false;
-            for (int i = 0; i < board.length; i++) {
-                for (int j = 0; j < board[0].length; j++) {
-                    final char deducedSymbol = deduceSymbol(board, i, j);
-                    if (deducedSymbol != '%') {
-                        workToDo = true;
-                        board[i][j] = deducedSymbol;
-                    }
-                }
-            }
-        }
-
-        long score = 0;
-        for (int i = 0; i < board.length; i++) {
-            for (int j = 0; j < board[0].length; j++) {
-                if (board[i][j] != '.' && board[i][j] != '#') {
-                    score += (1 + i + 1000L * j) * PRINT_TIMES.get(board[i][j]);
-                }
-            }
-        }
-        return score;
+        fillBoardDeterministically(board);
+        return computeScore(board);
     }
 
     @AocProblemI(year = 2026, day = 9, part = 2)
@@ -53,15 +32,40 @@ public final class D09 {
         return 0L;
     }
 
-    private char deduceSymbol(final char[][] board, final int i, final int j) {
+    private void fillBoardDeterministically(char[][] board) {
+        boolean workToDo = true;
+        while (workToDo) {
+            workToDo = false;
+            for (int i = 0; i < board.length; i++) {
+                for (int j = 0; j < board[0].length; j++) {
+                    if (symbolDetermined(board, i, j)) {
+                        continue;
+                    }
+                    List<Character> viableSymbols = deduceSymbol(board, i, j);
+                    if (viableSymbols.size() == 1) {
+                        final char deducedSymbol = viableSymbols.getFirst();
+                        if (deducedSymbol != '%') {
+                            workToDo = true;
+                            board[i][j] = deducedSymbol;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean symbolDetermined(char[][] board, int i, int j) {
         if (PRINT_TIMES.containsKey(board[i][j])) {
-            return '%';
+            return true;
         }
 
         if (board[i][j] == '#') {
-            return '%';
+            return true;
         }
+        return false;
+    }
 
+    private List<Character> deduceSymbol(final char[][] board, final int i, final int j) {
         final List<Integer> viableDirections = new ArrayList<>();
         final List<Integer> determinedDirections = new ArrayList<>();
         for (int k = 0; k < BOUNDS.length / 2; k++) {
@@ -114,31 +118,42 @@ public final class D09 {
             }
         }
 
+        if (determinedDirections.size() > 2) {
+            throw new RuntimeException("Cannot determine this tile uniquely: (%s,%s)".formatted(i,j));
+        }
+
         if (determinedDirections.size() == 2) {
             int firstDir = determinedDirections.stream().min(Integer::compare).get();
             int secondDir = determinedDirections.stream().max(Integer::compare).get();
 
-            return computeCharacterFromDirectionIndexes(firstDir, secondDir);
+            return List.of(computeCharacterFromDirectionIndexes(firstDir, secondDir));
         }
 
-        if (determinedDirections.size() == 1 && viableDirections.size() == 1) {
-            final int determined = determinedDirections.get(0);
-            final int viable = viableDirections.get(0);
-            final int first = Math.min(determined, viable);
-            final int second = Math.max(determined, viable);
-            return computeCharacterFromDirectionIndexes(first, second);
+        if (determinedDirections.size() == 1) {
+            final List<Character> feasible = new ArrayList<>();
+            final int determinedDirection = determinedDirections.getFirst();
+            for (Integer viableDirection : viableDirections) {
+                if (viableDirection != determinedDirection) {
+                    feasible.add(computeCharacterFromDirectionIndexes(determinedDirection, viableDirection));
+                }
+            }
+            return feasible;
         }
 
-        if (determinedDirections.isEmpty() && viableDirections.size() == 2) {
-            int firstDir = viableDirections.stream().min(Integer::compare).get();
-            int secondDir = viableDirections.stream().max(Integer::compare).get();
-            return computeCharacterFromDirectionIndexes(firstDir, secondDir);
-        } else {
-            return '%';
+        final List<Character> feasible = new ArrayList<>();
+        for (int k = 0; k < viableDirections.size(); k++) {
+            for (int l = k + 1; l < viableDirections.size(); l++) {
+                feasible.add(computeCharacterFromDirectionIndexes(viableDirections.get(k), viableDirections.get(l)));
+            }
         }
+        return feasible;
     }
 
     private static char computeCharacterFromDirectionIndexes(final int firstDir, final int secondDir) {
+        if (firstDir > secondDir) {
+            return computeCharacterFromDirectionIndexes(secondDir, firstDir);
+        }
+
         if (firstDir == 0) {
             if (secondDir == 1) {
                 return 'L';
@@ -159,6 +174,18 @@ public final class D09 {
             }
         }
         throw new RuntimeException("Should be impossible?");
+    }
+
+    private static long computeScore(char[][] board) {
+        long score = 0;
+        for (int i = 0; i < board.length; i++) {
+            for (int j = 0; j < board[0].length; j++) {
+                if (board[i][j] != '.' && board[i][j] != '#') {
+                    score += (1 + i + 1000L * j) * PRINT_TIMES.get(board[i][j]);
+                }
+            }
+        }
+        return score;
     }
 
     private static Map<Character, Long> printTimes() {
