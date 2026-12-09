@@ -6,7 +6,6 @@ import com.rev.puzzles.parse.LoaderUtils;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -45,9 +44,9 @@ public final class D09 {
 
         final Set<Point> unresolved = new HashSet<>(getPointsForChar(board, '.'));
 
-        final boolean foundLoopNewWay = fillBoardDeterministicallyWithOneLoop(unresolved, board, loopLength);
+        final boolean foundLoop = fillBoardDeterministicallyWithOneLoop(unresolved, board, loopLength);
 
-        if (!foundLoopNewWay) {
+        if (!foundLoop) {
             throw new RuntimeException("Couldn't find a loop!");
         }
 
@@ -97,15 +96,6 @@ public final class D09 {
         }
         unresolved.add(point);
         return false;
-    }
-
-    private boolean equalArrays(final char[][] board, final char[][] knownCorrectSolution) {
-        for (int i = 0; i < board.length; i++) {
-            if (!Arrays.equals(board[i], knownCorrectSolution[i])) {
-                return false;
-            }
-        }
-        return true;
     }
 
     private Optional<Integer> findAnyLoop(final char[][] board, final List<Point> startingPoints) {
@@ -165,59 +155,6 @@ public final class D09 {
         return Optional.empty();
     }
 
-    private boolean findLoop(final char[][] board, final int loopLength) {
-        final Point p = findStart(board);
-        final Stack<Point> loop = new Stack<>();
-        loop.add(p);
-
-        return findLoop(board, loopLength, null, p, loop);
-    }
-
-    private boolean findLoop(final char[][] board, final int loopLength, final Point previous, final Point current, final Stack<Point> loop) {
-//        System.out.println("Depth: " + loop.size() + " target: " + loopLength);
-        if (loop.size() == loopLength) {
-            return true;
-        }
-
-        if (current.x < 0 || current.x >= board.length || current.y >= board[0].length) {
-            return false;
-        }
-
-        if (symbolDetermined(board, current.x, current.y)) {
-            List<Point> neighbours = getNeighbours(board, current.x, current.y);
-            final Point nextPoint = neighbours.stream().filter(n -> !n.equals(previous)).findFirst().orElseThrow();
-            if (loop.contains(nextPoint)) {
-                return false;
-            }
-            loop.push(nextPoint);
-            if (findLoop(board, loopLength, current, nextPoint, loop)) {
-                return true;
-            } else {
-                loop.pop();
-            }
-        } else {
-            List<Character> characters = viableSymbols(board, current.x, current.y);
-            for (int i = 0; i < characters.size(); i++) {
-                board[current.x][current.y] = characters.get(i);
-                List<Point> neighbours = getNeighbours(board, current.x, current.y);
-                final Point nextPoint =
-                        neighbours.stream().filter(n -> !n.equals(previous)).findFirst().orElseThrow();
-                if (loop.contains(nextPoint)) {
-                    board[current.x][current.y] = '.';
-                    continue;
-                }
-                loop.push(nextPoint);
-                if (findLoop(board, loopLength, current, nextPoint, loop)) {
-                    return true;
-                } else {
-                    board[current.x][current.y] = '.';
-                    loop.pop();
-                }
-            }
-        }
-        return false;
-    }
-
     private List<Point> getNeighbours(char[][] board, int i, int j) {
         final char symbol = board[i][j];
         if (symbol == '.' || symbol == '#') {
@@ -233,17 +170,6 @@ public final class D09 {
             case 'F' -> List.of(new Point(i + 1, j), new Point(i, j + 1));
             default -> throw new RuntimeException("Can't get neighbours for unknown symbol %s".formatted(symbol));
         };
-    }
-
-    private Point findStart(final char[][] board) {
-        for (int i = 0; i < board.length; i++) {
-            for (int j = 0; j < board.length; j++) {
-                if (board[i][j] != '.' && board[i][j] != '#') {
-                    return new Point(i, j);
-                }
-            }
-        }
-        throw new RuntimeException("Cannot find start point!");
     }
 
     private List<Point> getPointsForChar(final char[][] board, final char counting) {
