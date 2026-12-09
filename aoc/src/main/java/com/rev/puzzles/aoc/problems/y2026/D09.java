@@ -107,7 +107,7 @@ public final class D09 {
             }
 
             if (k == 3) { //left
-                if (tile == '_' || tile == 'L' || tile == 'F') {
+                if (tile == '-' || tile == 'L' || tile == 'F') {
                     determinedDirections.add(k);
                 }
                 continue;
