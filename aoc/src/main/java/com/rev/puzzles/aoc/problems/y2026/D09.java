@@ -26,7 +26,7 @@ public final class D09 {
 
     private static final Map<Character, Long> PRINT_TIMES = printTimes();
 
-    @AocProblemI(year = 2026, day = 9, part = 1)
+    @AocProblemI(year = 2026, day = 9, part = 1, solved = "7987168531")
     public long partOneImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final char[][] board = LoaderUtils.linesToCharMatrix(resourceLoader.resources());
 
