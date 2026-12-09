@@ -4,10 +4,15 @@ import com.rev.puzzles.aoc.framework.AocProblemI;
 import com.rev.puzzles.framework.framework.ProblemResourceLoader;
 import com.rev.puzzles.parse.LoaderUtils;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.Stack;
 
 public final class D09 {
@@ -33,6 +38,9 @@ public final class D09 {
         final char[][] board = LoaderUtils.linesToCharMatrix(resourceLoader.resources());
 
         fillBoardDeterministically(board);
+
+        findStrands(board);
+
         int hashCount = count(board, '#');
         int loopLength = board.length * board[0].length - hashCount;
         boolean foundLoop = findLoop(board, loopLength);
@@ -41,6 +49,61 @@ public final class D09 {
         }
 
         return computeScore(board);
+    }
+
+    private void findStrands(final char[][] board) {
+        final Set<Point> pointsInStrands = new HashSet<>();
+        final Set<List<Point>> strands = new HashSet<>();
+        for (int i = 0; i < board.length; i++) {
+            for (int j = 0; j < board.length; j++) {
+                if (board[i][j] != '.' && board[i][j] != '#' && !pointsInStrands.contains(new Point(i, j))) {
+                    List<Point> strand = computeStrand(board, i, j);
+                    strands.add(strand);
+                    pointsInStrands.addAll(strand);
+                }
+            }
+        }
+
+        strands.forEach(s -> System.out.printf("Strand with length: %s%n", s.size()));
+        System.out.printf("Total strand length: %s%n", pointsInStrands.size());
+
+        int hashCount = count(board, '#');
+        int loopLength = board.length * board[0].length - hashCount;
+        System.out.println("Unresolved length: %s%n".formatted(loopLength - pointsInStrands.size()));
+    }
+
+    private List<Point> computeStrand(char[][] board, int i, int j) {
+        final Point p = new Point(i, j);
+        List<Point> neighbours = getNeighbours(board, i, j);
+        final Point forwards = neighbours.get(0);
+        final Point backwards = neighbours.get(1);
+
+        final Deque<Point> queue = new ArrayDeque();
+        queue.add(p);
+
+        Point previous = p;
+        Point current = forwards;
+        while (symbolDetermined(board, current.x, current.y)) {
+            queue.add(current);
+            final Point finalPrevious = new Point(previous.x, previous.y);
+            Point next = getNeighbours(board, current.x, current.y).stream()
+                    .filter(point -> !point.equals(finalPrevious)).findAny().orElseThrow();
+            previous = current;
+            current = next;
+        }
+
+        previous = p;
+        current = backwards;
+        while (symbolDetermined(board, current.x, current.y)) {
+            queue.add(current);
+            final Point finalPrevious = new Point(previous.x, previous.y);
+            Point next = getNeighbours(board, current.x, current.y).stream()
+                    .filter(point -> !point.equals(finalPrevious)).findAny().orElseThrow();
+            previous = current;
+            current = next;
+        }
+
+        return queue.stream().toList();
     }
 
     private boolean findLoop(final char[][] board, final int loopLength) {
@@ -52,7 +115,7 @@ public final class D09 {
     }
 
     private boolean findLoop(final char[][] board, final int loopLength, final Point previous, final Point current, final Stack<Point> loop) {
-        System.out.println("Depth: " + loop.size() + " target: " + loopLength);
+//        System.out.println("Depth: " + loop.size() + " target: " + loopLength);
         if (loop.size() == loopLength) {
             return true;
         }
