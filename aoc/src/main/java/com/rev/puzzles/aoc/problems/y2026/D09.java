@@ -29,7 +29,7 @@ public final class D09 {
     public long partOneImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final char[][] board = LoaderUtils.linesToCharMatrix(resourceLoader.resources());
 
-        fillBoardDeterministically(board, new ArrayList<>());
+        fillBoardDeterministically(board);
         return computeScore(board);
     }
 
@@ -37,7 +37,7 @@ public final class D09 {
     public long partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final char[][] board = LoaderUtils.linesToCharMatrix(resourceLoader.resources());
 
-        fillBoardDeterministically(board, new ArrayList<>());
+        fillBoardDeterministically(board);
 
         final int hashCount = getPointsForChar(board, '#').size();
         final int loopLength = board.length * board[0].length - hashCount;
@@ -62,39 +62,30 @@ public final class D09 {
         final List<Character> characters = viableSymbols(board, point.x, point.y);
         for (int i = 0; i < characters.size(); i++) {
             final List<Point> capture = new ArrayList<>();
-            unresolved.remove(point);
             capture.add(point);
-            try {
-                board[point.x][point.y] = characters.get(i);
-                fillBoardDeterministically(board, capture, point);
-                capture.forEach(unresolved::remove);
-            } catch (Exception e) {
-                unwindCapture(board, capture);
-                unresolved.addAll(capture);
-                continue;
-            }
+
+            board[point.x][point.y] = characters.get(i);
+            fillBoardDeterministically(board, capture, unresolved, point);
 
             final Optional<Integer> maybeLoop = findAnyLoop(board, capture);
             if (maybeLoop.isPresent()) {
                 final int foundLength = maybeLoop.get();
                 if (foundLength != loopLength) {
-                    unwindCapture(board, capture);
-                    unresolved.addAll(capture);
+                    unwindCapture(board, capture, unresolved);
                 }
                 else {
                     return true;
                 }
             } else {
+                capture.forEach(unresolved::remove);
                 if (fillBoardDeterministicallyWithOneLoop(unresolved, board, loopLength)) {
                     return true;
                 }
                 else {
-                    unwindCapture(board, capture);
-                    unresolved.addAll(capture);
+                    unwindCapture(board, capture, unresolved);
                 }
             }
         }
-        unresolved.add(point);
         return false;
     }
 
@@ -108,11 +99,13 @@ public final class D09 {
         return Optional.empty();
     }
 
-    private void unwindCapture(final char[][] board, final List<Point> capture) {
+    private void unwindCapture(final char[][] board, final List<Point> capture, final Set<Point> unresolved) {
         for (int i = 0; i < board.length; i++) {
             for (int j = 0; j < board[0].length; j++) {
-                if (capture.contains(new Point(i, j))) {
+                final Point p = new Point(i, j);
+                if (capture.contains(p)) {
                     board[i][j] = '.';
+                    unresolved.add(p);
                 }
             }
         }
@@ -184,7 +177,7 @@ public final class D09 {
         return points;
     }
 
-    private void fillBoardDeterministically(char[][] board, final List<Point> capture) {
+    private void fillBoardDeterministically(char[][] board) {
         boolean workToDo = true;
         while (workToDo) {
             workToDo = false;
@@ -198,7 +191,6 @@ public final class D09 {
                         final char deducedSymbol = viableSymbols.getFirst();
                         if (deducedSymbol != '%') {
                             workToDo = true;
-                            capture.add(new Point(i, j));
                             board[i][j] = deducedSymbol;
                         }
                     }
@@ -207,7 +199,7 @@ public final class D09 {
         }
     }
 
-    private void fillBoardDeterministically(char[][] board, final List<Point> capture, final Point seed) {
+    private void fillBoardDeterministically(char[][] board, final List<Point> capture, final Set<Point> unresolved, final Point seed) {
         final Stack<Point> check = new Stack<>();
         check.addAll(neighbourPoints(board, seed).stream().filter(pt -> !symbolDetermined(board, pt)).toList());
         while (!check.isEmpty()) {
@@ -219,6 +211,7 @@ public final class D09 {
             if (characters.size() == 1) {
                 board[pop.x][pop.y] = characters.getFirst();
                 capture.add(pop);
+                unresolved.remove(pop);
                 check.addAll(neighbourPoints(board, pop).stream().filter(pt -> !symbolDetermined(board, pt)).toList());
             }
         }
@@ -311,7 +304,7 @@ public final class D09 {
         }
 
         if (determinedDirections.size() > 2) {
-            throw new RuntimeException("Cannot determine this tile uniquely: (%s,%s)".formatted(i, j));
+            return List.of();
         }
 
         if (determinedDirections.size() == 2) {
