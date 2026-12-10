@@ -58,7 +58,9 @@ public final class D09 {
             final char[][] board,
             final int loopLength) {
 
-        final Point point = unresolved.stream().min((p1, p2) -> viableSymbols(board, p1.x, p1.y).size() - viableSymbols(board, p2.x, p2.y).size()).get();
+        final Point point = unresolved.stream()
+                .min((p1, p2) -> viableSymbols(board, p1.x, p1.y).size() - viableSymbols(board, p2.x, p2.y).size())
+                .get();
         final List<Character> characters = viableSymbols(board, point.x, point.y);
         for (int i = 0; i < characters.size(); i++) {
             final List<Point> capture = new ArrayList<>();
@@ -72,16 +74,14 @@ public final class D09 {
                 final int foundLength = maybeLoop.get();
                 if (foundLength != loopLength) {
                     unwindCapture(board, capture, unresolved);
-                }
-                else {
+                } else {
                     return true;
                 }
             } else {
                 capture.forEach(unresolved::remove);
                 if (fillBoardDeterministicallyWithOneLoop(unresolved, board, loopLength)) {
                     return true;
-                }
-                else {
+                } else {
                     unwindCapture(board, capture, unresolved);
                 }
             }
@@ -111,7 +111,7 @@ public final class D09 {
         }
     }
 
-    private Optional<Integer> traverseLoop(char[][] board, int i, int j) {
+    private Optional<Integer> traverseLoop(final char[][] board, final int i, final int j) {
         final Point p = new Point(i, j);
         List<Point> neighbours = getNeighbours(board, i, j);
         final Point forwards = neighbours.get(0);
@@ -122,7 +122,8 @@ public final class D09 {
 
         Point previous = p;
         Point current = forwards;
-        while (symbolDetermined(board, current.x, current.y) && (queue.size() == 1 || !queue.peekLast().equals(queue.peekFirst()))) {
+        while (symbolDetermined(board, current.x, current.y) && (queue.size() == 1 || !queue.peekLast()
+                .equals(queue.peekFirst()))) {
             queue.add(current);
             final Point finalPrevious = new Point(previous.x, previous.y);
             Point next = getNeighbours(board, current.x, current.y).stream()
@@ -133,7 +134,8 @@ public final class D09 {
 
         previous = p;
         current = backwards;
-        while (symbolDetermined(board, current.x, current.y) && (queue.size() == 1 || !queue.peekLast().equals(queue.peekFirst()))) {
+        while (symbolDetermined(board, current.x, current.y) && (queue.size() == 1 || !queue.peekLast()
+                .equals(queue.peekFirst()))) {
             queue.add(current);
             final Point finalPrevious = new Point(previous.x, previous.y);
             Point next = getNeighbours(board, current.x, current.y).stream()
@@ -148,7 +150,7 @@ public final class D09 {
         return Optional.empty();
     }
 
-    private List<Point> getNeighbours(char[][] board, int i, int j) {
+    private List<Point> getNeighbours(final char[][] board, final int i, final int j) {
         final char symbol = board[i][j];
         if (symbol == '.' || symbol == '#') {
             throw new RuntimeException("Can't get neighbours for unresolved symbol %s".formatted(symbol));
@@ -177,7 +179,7 @@ public final class D09 {
         return points;
     }
 
-    private void fillBoardDeterministically(char[][] board) {
+    private void fillBoardDeterministically(final char[][] board) {
         boolean workToDo = true;
         while (workToDo) {
             workToDo = false;
@@ -199,7 +201,11 @@ public final class D09 {
         }
     }
 
-    private void fillBoardDeterministically(char[][] board, final List<Point> capture, final Set<Point> unresolved, final Point seed) {
+    private void fillBoardDeterministically(
+            final char[][] board,
+            final List<Point> capture,
+            final Set<Point> unresolved,
+            final Point seed) {
         final Stack<Point> check = new Stack<>();
         check.addAll(neighbourPoints(board, seed).stream().filter(pt -> !symbolDetermined(board, pt)).toList());
         while (!check.isEmpty()) {
@@ -239,7 +245,7 @@ public final class D09 {
         return symbolDetermined(board, point.x, point.y);
     }
 
-    private static boolean symbolDetermined(char[][] board, int i, int j) {
+    private static boolean symbolDetermined(final char[][] board, final int i, final int j) {
         if (PRINT_TIMES.containsKey(board[i][j])) {
             return true;
         }
@@ -361,7 +367,7 @@ public final class D09 {
         throw new RuntimeException("Should be impossible?");
     }
 
-    private static long computeScore(char[][] board) {
+    private static long computeScore(final char[][] board) {
         long score = 0;
         for (int i = 0; i < board.length; i++) {
             for (int j = 0; j < board[0].length; j++) {

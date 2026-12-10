@@ -23,14 +23,14 @@ public final class D08 {
         final List<String> resources = resourceLoader.resources();
 
         final String seed = resources.get(0).replace("Seed: ", "").trim();
-        final long pwStart = Long.parseLong(resources.get(1).replace("Password start: ", "").trim()) +
-                100000000000000L;
+        final long pwStart = Long.parseLong(resources.get(1).replace("Password start: ", "").trim())
+                + 100000000000000L;
         final long length = Long.parseLong(resources.get(2).replace("Password length: ", "").trim());
 
         return computePassword(pwStart, length, seed);
     }
 
-    private static String computePassword(long pwStart, long length, String seed) {
+    private static String computePassword(final long pwStart, final long length, final String seed) {
         final StringBuilder sb = new StringBuilder();
         for (long i = pwStart; i < pwStart + length; i++) {
             sb.append(computeCharAt(seed, i - 1));
