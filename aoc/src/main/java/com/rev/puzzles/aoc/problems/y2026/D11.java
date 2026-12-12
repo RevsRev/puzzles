@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Set;
 
 public final class D11 {
-    @AocProblemI(year = 2026, day = 11, part = 1, solved = "3545")
+    @AocProblemI(year = 2026, day = 11, part = 1, solved = "27248337")
     public long partOneImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final List<AccumulatorOperation> operations = parseSoftware(resourceLoader.resources());
 
