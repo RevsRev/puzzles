@@ -1,10 +1,11 @@
 package com.rev.puzzles.aoc.problems.y2026;
 
+import com.rev.puzzles.algo.graph.Dijkstra;
+import com.rev.puzzles.algo.graph.VertxAndDistance;
 import com.rev.puzzles.aoc.framework.AocProblemI;
 import com.rev.puzzles.framework.framework.ProblemResourceLoader;
 import com.rev.puzzles.parse.LoaderUtils;
 
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -34,20 +35,20 @@ public final class D12 {
     }
 
     private static long computeShortestDistance(final RecursiveRoom target) {
-        final Map<Point, Set<PointAndDistance>> connectedEdgePoints = target.connectedEdgePoints();
+        final Map<Point, Set<VertxAndDistance<Point>>> connectedEdgePoints = target.connectedEdgePoints();
 
         long length = Long.MAX_VALUE;
-        for (final Map.Entry<Point, Set<PointAndDistance>> pointSetEntry : connectedEdgePoints.entrySet()) {
+        for (final Map.Entry<Point, Set<VertxAndDistance<Point>>> pointSetEntry : connectedEdgePoints.entrySet()) {
             final Point point = pointSetEntry.getKey();
             if (point.j != 0) {
                 continue;
             }
 
-            for (final PointAndDistance pointAndDistance : pointSetEntry.getValue()) {
-                if (pointAndDistance.point.j != target.size - 1) {
+            for (final VertxAndDistance<Point> pointAndDistance : pointSetEntry.getValue()) {
+                if (pointAndDistance.vertx().j != target.size - 1) {
                     continue;
                 }
-                length = Math.min(length, pointAndDistance.distance);
+                length = Math.min(length, pointAndDistance.distance());
             }
         }
         return length;
@@ -102,7 +103,7 @@ public final class D12 {
         private final Map<RoomKey, RecursiveRoom> roomCache;
         private final long size;
 
-        private Map<Point, Set<PointAndDistance>> connectedEdges = null;
+        private Map<Point, Set<VertxAndDistance<Point>>> connectedEdges = null;
 
         private RecursiveRoom(final RoomKey key, final char[][] mundane, final char[][] recursive,
                               final Map<RoomKey, RecursiveRoom> roomCache) {
@@ -113,7 +114,7 @@ public final class D12 {
             this.size = mundane.length * Math.powExact((long) recursive.length, key.depth);
         }
 
-        public Map<Point, Set<PointAndDistance>> connectedEdgePoints() {
+        public Map<Point, Set<VertxAndDistance<Point>>> connectedEdgePoints() {
             if (connectedEdges != null) {
                 return connectedEdges;
             }
@@ -121,7 +122,7 @@ public final class D12 {
 
             final Set<Point> candidates =
                     roomKey.depth == 0 ? getMundaneEdgeCandidates() : getRecursiveEdgeCandidates();
-            final Function<Point, Set<PointAndDistance>> neighbourFinder =
+            final Function<Point, Set<VertxAndDistance<Point>>> neighbourFinder =
                     roomKey.depth == 0 ? this::mundaneNeighbours : this::recursiveNeighbourFinder;
 
             return doDijkstraOnEdgeCandidates(candidates, neighbourFinder);
@@ -151,7 +152,7 @@ public final class D12 {
             return candidates;
         }
 
-        private Set<PointAndDistance> recursiveNeighbourFinder(final Point p) {
+        private Set<VertxAndDistance<Point>> recursiveNeighbourFinder(final Point p) {
             final long scale = size / recursive.length;
             int row = Math.toIntExact(p.i / scale);
             int column = Math.toIntExact(p.j / scale);
@@ -160,48 +161,50 @@ public final class D12 {
 
             final long iOffset = p.i - row * scale;
             final long jOffset = p.j - column * scale;
-            final Set<PointAndDistance> connectionsInThisCell = center.connectedEdgePoints()
+            final Set<VertxAndDistance<Point>> connectionsInThisCell = center.connectedEdgePoints()
                     .getOrDefault(new Point(iOffset, jOffset), Set.of());
 
-            final Set<PointAndDistance> connections = new HashSet<>();
-            for (final PointAndDistance pointAndDistance : connectionsInThisCell) {
-                final Point inCell = pointAndDistance.point();
+            final Set<VertxAndDistance<Point>> connections = new HashSet<>();
+            for (final VertxAndDistance<Point> pointAndDistance : connectionsInThisCell) {
+                final Point inCell = pointAndDistance.vertx();
                 if (inCell.i == 0) {
                     if (row != 0) {
-                        connections.add(new PointAndDistance(new Point(scale * row - 1, scale * column + inCell.j),
-                                pointAndDistance.distance + 1));
+                        connections.add(new VertxAndDistance<>(new Point(scale * row - 1, scale * column + inCell.j),
+                                pointAndDistance.distance() + 1));
                     } else {
-                        connections.add(new PointAndDistance(new Point(0, scale * column + inCell.j),
-                                pointAndDistance.distance));
+                        connections.add(new VertxAndDistance<>(new Point(0, scale * column + inCell.j),
+                                pointAndDistance.distance()));
                     }
                 }
                 if (inCell.i == scale - 1) {
                     if (row != recursive.length - 1) {
-                        connections.add(new PointAndDistance(new Point(scale * (row + 1), scale * column + inCell.j),
-                                pointAndDistance.distance + 1));
+                        connections.add(new VertxAndDistance<>(new Point(scale * (row + 1), scale * column + inCell.j),
+                                pointAndDistance.distance() + 1));
                     } else {
                         connections.add(
-                                new PointAndDistance(new Point(recursive.length * scale - 1, scale * column + inCell.j),
-                                        pointAndDistance.distance));
+                                new VertxAndDistance<>(
+                                        new Point(recursive.length * scale - 1, scale * column + inCell.j),
+                                        pointAndDistance.distance()));
                     }
                 }
                 if (inCell.j == 0) {
                     if (column != 0) {
-                        connections.add(new PointAndDistance(new Point(scale * row + inCell.i, scale * column - 1),
-                                pointAndDistance.distance + 1));
+                        connections.add(new VertxAndDistance<>(new Point(scale * row + inCell.i, scale * column - 1),
+                                pointAndDistance.distance() + 1));
                     } else {
                         connections.add(
-                                new PointAndDistance(new Point(scale * row + inCell.i, 0), pointAndDistance.distance));
+                                new VertxAndDistance<>(new Point(scale * row + inCell.i, 0),
+                                        pointAndDistance.distance()));
                     }
                 }
                 if (inCell.j == scale - 1) {
                     if (column != recursive.length - 1) {
-                        connections.add(new PointAndDistance(new Point(scale * row + inCell.i, scale * (column + 1)),
-                                pointAndDistance.distance + 1));
+                        connections.add(new VertxAndDistance<>(new Point(scale * row + inCell.i, scale * (column + 1)),
+                                pointAndDistance.distance() + 1));
                     } else {
                         connections.add(
-                                new PointAndDistance(new Point(scale * row + inCell.i, recursive.length * scale - 1),
-                                        pointAndDistance.distance));
+                                new VertxAndDistance<>(new Point(scale * row + inCell.i, recursive.length * scale - 1),
+                                        pointAndDistance.distance()));
                     }
                 }
             }
@@ -240,10 +243,10 @@ public final class D12 {
             return candidates;
         }
 
-        private Set<PointAndDistance> mundaneNeighbours(final Point pt) {
+        private Set<VertxAndDistance<Point>> mundaneNeighbours(final Point pt) {
             return Stream.of(
-                            new Point(pt.i - 1, pt.j),
                             new Point(pt.i + 1, pt.j),
+                            new Point(pt.i - 1, pt.j),
                             new Point(pt.i, pt.j - 1),
                             new Point(pt.i, pt.j + 1))
                     .filter(p -> {
@@ -252,53 +255,28 @@ public final class D12 {
                         }
                         return mundane[(int) p.i][(int) p.j] == '.';
                     })
-                    .map(p -> new PointAndDistance(p, 1))
-                    .collect(Collectors.toSet());
+                    .map(p -> new VertxAndDistance<>(p, 1))
+                    .collect(Collectors.<VertxAndDistance<Point>>toSet());
         }
 
-        private Map<Point, Set<PointAndDistance>> doDijkstraOnEdgeCandidates(
+        private Map<Point, Set<VertxAndDistance<Point>>> doDijkstraOnEdgeCandidates(
                 final Set<Point> candidates,
-                final Function<Point, Set<PointAndDistance>> neighbourFinder) {
+                final Function<Point, Set<VertxAndDistance<Point>>> neighbourFinder) {
             final Map<Point, Long> dijkstra = new HashMap<>();
             for (final Point candidate : candidates) {
                 dijkstra.clear();
-                doDijkstra(dijkstra, candidate, neighbourFinder);
+                Dijkstra.doDijkstra(dijkstra, candidate, neighbourFinder);
 
                 for (final Point otherCandidate : candidates) {
                     if (!otherCandidate.equals(candidate)) {
                         if (dijkstra.containsKey(otherCandidate)) {
                             connectedEdges.computeIfAbsent(candidate, _ -> new HashSet<>())
-                                    .add(new PointAndDistance(otherCandidate, dijkstra.get(otherCandidate)));
+                                    .add(new VertxAndDistance<>(otherCandidate, dijkstra.get(otherCandidate)));
                         }
                     }
                 }
             }
             return connectedEdges;
-        }
-
-        private void doDijkstra(
-                final Map<Point, Long> dijkstra,
-                final Point p,
-                final Function<Point, Set<PointAndDistance>> neighbourFinder) {
-            final Map<Point, Long> nextCandidates = new HashMap<>(Map.of(p, 0L));
-            while (!nextCandidates.isEmpty()) {
-                final Map.Entry<Point, Long> pointAndDistance =
-                        nextCandidates.entrySet().stream().sorted(Comparator.comparingLong(Map.Entry::getValue))
-                                .findFirst()
-                                .get();
-                final long distance = pointAndDistance.getValue();
-                final Point point = pointAndDistance.getKey();
-                nextCandidates.remove(point);
-                dijkstra.put(point, distance);
-
-                neighbourFinder.apply(point).stream().filter(pd -> !dijkstra.containsKey(pd.point)).forEach(
-                        neighbour -> {
-                            final Long d = dijkstra.getOrDefault(neighbour.point, Long.MAX_VALUE);
-                            final long min = Math.min(distance + neighbour.distance, d);
-                            nextCandidates.put(neighbour.point, min);
-                        }
-                );
-            }
         }
 
         private char[][] getRecursive(final char name) {
@@ -308,11 +286,6 @@ public final class D12 {
         private char[][] getMundane(final char name) {
             return roomCache.get(new RoomKey(name, 0)).mundane;
         }
-    }
-
-
-    private record PointAndDistance(Point point, long distance) {
-
     }
 
     private record Point(long i, long j) {
