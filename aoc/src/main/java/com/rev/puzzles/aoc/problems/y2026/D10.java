@@ -1,14 +1,15 @@
 package com.rev.puzzles.aoc.problems.y2026;
 
+import com.rev.puzzles.algo.graph.Dijkstra;
+import com.rev.puzzles.algo.graph.Point;
 import com.rev.puzzles.aoc.framework.AocProblemI;
 import com.rev.puzzles.framework.framework.ProblemResourceLoader;
 import com.rev.puzzles.parse.LoaderUtils;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 public final class D10 {
@@ -47,34 +48,14 @@ public final class D10 {
     }
 
     private int findShortestDistanceToShelter(final char[][] map, final Point robot) {
-        final Set<Point> unresolved = new HashSet<>();
-        final Set<Point> visited = new HashSet<>();
-        final int[][] dijkstra = new int[map.length][map[0].length];
-        for (int i = 0; i < dijkstra.length; i++) {
-            Arrays.fill(dijkstra[i], Integer.MAX_VALUE);
+        final Dijkstra.DijkstraResult<Point> dijkstra =
+                Dijkstra.doDijkstra(map, robot, Optional.of(p -> map[(int) p.i()][(int) p.j()] == 'S'));
+
+        final Point furthest = dijkstra.furthestPoint().vertx();
+        if (map[(int) furthest.i()][(int) furthest.j()] == 'S') {
+            return (int) dijkstra.furthestPoint().distance();
         }
 
-        dijkstra[robot.i][robot.j] = 0;
-        unresolved.add(robot);
-        while (!unresolved.isEmpty()) {
-            final Point point =
-                    unresolved.stream().sorted(Comparator.comparingInt(p -> dijkstra[p.i][p.j])).findFirst().get();
-            unresolved.remove(point);
-            visited.add(point);
-            final int distance = dijkstra[point.i][point.j];
-
-            if (map[point.i][point.j] == 'S') {
-                return distance;
-            }
-
-            final List<Point> neighbours =
-                    neighbourPoints(map, point).stream().filter(p -> map[p.i][p.j] != '#' && !visited.contains(p))
-                            .toList();
-            for (final Point neighbour : neighbours) {
-                dijkstra[neighbour.i][neighbour.j] = Math.min(distance + 1, dijkstra[neighbour.i][neighbour.j]);
-            }
-            unresolved.addAll(neighbours);
-        }
         return Integer.MAX_VALUE;
     }
 
@@ -97,28 +78,7 @@ public final class D10 {
         return 0L;
     }
 
-    private static List<Point> neighbourPoints(final char[][] board, final Point point) {
-        final List<Point> retval = new ArrayList<>();
-        if (point.i > 0) {
-            retval.add(new Point(point.i - 1, point.j));
-        }
-        if (point.i < board.length - 1) {
-            retval.add(new Point(point.i + 1, point.j));
-        }
-
-        if (point.j > 0) {
-            retval.add(new Point(point.i, point.j - 1));
-        }
-        if (point.j < board[0].length - 1) {
-            retval.add(new Point(point.i, point.j + 1));
-        }
-        return retval;
-    }
-
     private record MapAndRobots(char[][] map, Set<Point> robots) {
-    }
-
-    private record Point(int i, int j) {
     }
 
 }
