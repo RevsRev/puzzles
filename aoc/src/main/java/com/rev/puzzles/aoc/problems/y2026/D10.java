@@ -3,13 +3,13 @@ package com.rev.puzzles.aoc.problems.y2026;
 import com.rev.puzzles.algo.graph.AStar;
 import com.rev.puzzles.algo.graph.Dijkstra;
 import com.rev.puzzles.algo.graph.Dijkstra.DijkstraResult;
-import com.rev.puzzles.algo.graph.Point;
 import com.rev.puzzles.algo.graph.VertxAndDistance;
 import com.rev.puzzles.aoc.framework.AocProblemI;
 import com.rev.puzzles.framework.framework.ProblemResourceLoader;
 import com.rev.puzzles.parse.LoaderUtils;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -48,129 +48,177 @@ public final class D10 {
 
     private long computeShortestInstructionLength(final MapAndRobots mapsAndRobot) {
 
-        final Set<Point> start = mapsAndRobot.robots();
-        final Set<Point> finishingPoints = findElements(mapsAndRobot.map, 'S');
+        final int[] start = mapsAndRobot.robots();
+        final int[] finishingPoints = findElements(mapsAndRobot.map, 'S');
 
-        final Map<Point, DijkstraResult<Point>> finishingDijkstraResults = new HashMap<>();
-        for (final Point finishingPoint : finishingPoints) {
-            final DijkstraResult<Point> finishingDijkstra =
-                    Dijkstra.doDijkstra(mapsAndRobot.map, finishingPoint, Optional.empty());
-            finishingDijkstraResults.put(finishingPoint, finishingDijkstra);
+        final Map<Integer, DijkstraResult<Integer>> finishingDijkstraResults = new HashMap<>();
+        for (final int finishingPoint : finishingPoints) {
+            final DijkstraResult<Integer> dijkstra =
+                    Dijkstra.doDijkstra(
+                            finishingPoint,
+                            Optional.empty(),
+                            pos -> getNeighbours(mapsAndRobot.map, pos)
+                    );
+
+            finishingDijkstraResults.put(finishingPoint, dijkstra);
         }
 
-        final List<Set<Point>> route = AStar.aStar(
-                start,
-                finishingPoints,
-                points -> computeFurthestRobot(finishingDijkstraResults, points),
+        final int[] target = new int[finishingPoints.length];
+        for (int i = 0; i < start.length; i++) {
+            for (int j = 0; j < start.length; j++) {
+                final long distance = finishingDijkstraResults.get(finishingPoints[j]).dijkstra().getOrDefault(start[i], Long.MAX_VALUE);
+                if (distance != Long.MAX_VALUE) {
+                    target[i] = finishingPoints[j];
+                    break;
+                }
+            }
+        }
+
+        final List<RobotState> route = AStar.aStar(
+                new RobotState(start),
+                new RobotState(target),
+                points -> computeFurthestRobot(finishingDijkstraResults, target, points),
                 points -> getNeighbourMovesForAllRobots(mapsAndRobot.map, points)
         );
         return route.size() - 1;
     }
 
-    private Set<VertxAndDistance<Set<Point>>> getNeighbourMovesForAllRobots(
+    private Set<VertxAndDistance<RobotState>> getNeighbourMovesForAllRobots(
             final char[][] map,
-            final Set<Point> points) {
+            final RobotState robotState) {
 
-        final Set<Point> up = points.stream().map(
-                p -> {
-                    if (p.i() == 0
-                            || map[(int) p.i() - 1][(int) p.j()] == '#') {
-                        return p;
-                    }
-                    return new Point(p.i() - 1, p.j());
-                }).collect(Collectors.toSet());
+        final int[] points = robotState.positions;
+        final int rowSize = map[0].length;
 
-        final Set<Point> right = points.stream().map(
-                p -> {
-                    if (p.j() == map[0].length - 1
-                            || map[(int) p.i()][(int) p.j() + 1] == '#') {
-                        return p;
-                    }
-                    return new Point(p.i(), p.j() + 1);
-                }).collect(Collectors.toSet());
+        final int[] up = new int[points.length];
+        final int[] right = new int[points.length];
+        final int[] down = new int[points.length];
+        final int[] left = new int[points.length];
+        for (int k = 0; k < points.length; k++) {
+            final int i = points[k] / rowSize;
+            final int j = points[k] % rowSize;
 
-        final Set<Point> down = points.stream().map(
-                p -> {
-                    if (p.i() == map.length - 1
-                            || map[(int) p.i() + 1][(int) p.j()] == '#') {
-                        return p;
-                    }
-                    return new Point(p.i() + 1, p.j());
-                }).collect(Collectors.toSet());
+            if (i == 0 || charAt(map, (i - 1) * rowSize + j) == '#') {
+                up[k] = points[k];
+            } else {
+                up[k] = (i - 1) * rowSize + j;
+            }
 
-        final Set<Point> left = points.stream().map(
-                p -> {
-                    if (p.j() == 0
-                            || map[(int) p.i()][(int) p.j() - 1] == '#') {
-                        return p;
-                    }
-                    return new Point(p.i(), p.j() - 1);
-                }).collect(Collectors.toSet());
+            if (i == map.length - 1 || charAt(map, (i + 1) * rowSize + j) == '#') {
+                down[k] = points[k];
+            } else {
+                down[k] = (i + 1) * rowSize + j;
+            }
+
+            if (j == 0 || charAt(map,  i * rowSize + j - 1) == '#') {
+                left[k] = points[k];
+            } else {
+                left[k] = i * rowSize + j - 1;
+            }
+
+            if (j == rowSize - 1 || charAt(map,  i * rowSize + j + 1) == '#') {
+                right[k] = points[k];
+            } else {
+                right[k] = i * rowSize + j + 1;
+            }
+        }
 
         return Stream.of(up, right, left, down)
                 .distinct()
-                .map(p -> new VertxAndDistance<>(p, 1))
+                .map(p -> new VertxAndDistance<>(new RobotState(p), 1))
                 .collect(Collectors.toSet());
     }
 
     private static long computeFurthestRobot(
-            final Map<Point, DijkstraResult<Point>> finishingDijkstraResults,
-            final Set<Point> robotPositions) {
-        long distanceBefore = -1L;
-        for (final Point p : robotPositions) {
-            for (final DijkstraResult<Point> finishingDijkstra : finishingDijkstraResults.values()) {
-                final long distance = finishingDijkstra.dijkstra().getOrDefault(p, -1L);
-                distanceBefore = Math.max(distanceBefore, distance);
-            }
+            final Map<Integer, DijkstraResult<Integer>> dijkstraByTarget,
+            final int[] target,
+            final RobotState state) {
+        long worst = 0;
+        final int[] positions = state.positions();
+        for (int k = 0; k < positions.length; k++) {
+            final long d = dijkstraByTarget.get(target[k]).dijkstra()
+                    .getOrDefault(positions[k], Long.MAX_VALUE / 4);
+            worst = Math.max(worst, d);
         }
-        return distanceBefore;
+        return worst;
     }
 
     private long computeDistanceSum(final MapAndRobots mapsAndRobot) {
         long distanceSum = 0;
-        for (final Point robot : mapsAndRobot.robots()) {
-            final long distance = findShortestDistanceToShelter(mapsAndRobot.map, robot);
+        for (int robotIdx = 0; robotIdx < mapsAndRobot.robots.length; robotIdx += 1) {
+            final long distance = findShortestDistanceToShelter(mapsAndRobot.map, mapsAndRobot.robots[robotIdx]);
             distanceSum += distance;
         }
         return distanceSum;
     }
 
-    private int findShortestDistanceToShelter(final char[][] map, final Point robot) {
-        final DijkstraResult<Point> dijkstra =
-                Dijkstra.doDijkstra(map, robot, Optional.of(p -> map[(int) p.i()][(int) p.j()] == 'S'));
+    private int findShortestDistanceToShelter(final char[][] map, final int robotPosition) {
+        final DijkstraResult<Integer> dijkstra =
+                Dijkstra.doDijkstra(
+                        robotPosition,
+                        Optional.of(r -> charAt(map, r) == 'S'),
+                        pos -> getNeighbours(map, pos)
+                );
 
-        final Point furthest = dijkstra.furthestPoint().vertx();
-        if (map[(int) furthest.i()][(int) furthest.j()] == 'S') {
+        final int furthest = dijkstra.furthestPoint().vertx();
+        if (charAt(map, furthest) == 'S') {
             return (int) dijkstra.furthestPoint().distance();
         }
 
         return Integer.MAX_VALUE;
     }
 
-    private static Set<Point> findElements(final char[][] map, final char target) {
-        final Set<Point> found = new HashSet<>();
+    private Set<VertxAndDistance<Integer>> getNeighbours(final char[][] map, final Integer pos) {
+        final int rowSize = map[0].length;
+        final int i = pos / rowSize;
+        final int j = pos % rowSize;
+
+        Set<VertxAndDistance<Integer>> neighbours = new HashSet<>();
+        if (i != 0 && map[i - 1][j] != '#') {
+            neighbours.add(new VertxAndDistance<>((i - 1) * rowSize + j, 1));
+        }
+        if (j != 0 && map[i][j - 1] != '#') {
+            neighbours.add(new VertxAndDistance<>(i * rowSize + j - 1, 1));
+        }
+        if (i != map.length - 1 && map[i + 1][j] != '#') {
+            neighbours.add(new VertxAndDistance<>((i + 1) * rowSize + j, 1));
+        }
+        if (j != rowSize - 1 && map[i][j + 1] != '#') {
+            neighbours.add(new VertxAndDistance<>(i * rowSize + j + 1, 1));
+        }
+        return neighbours;
+    }
+
+    private static char charAt(final char[][] map, final int position) {
+        final int i = position / map[0].length;
+        final int j = position % map[0].length;
+        return map[i][j];
+    }
+
+    private static int[] findElements(final char[][] map, final char target) {
+        final Set<Integer> found = new HashSet<>();
         for (int i = 0; i < map.length; i++) {
             for (int j = 0; j < map[0].length; j++) {
                 if (map[i][j] == target) {
-                    found.add(new Point(i, j));
+                    found.add(i * map[0].length + j);
                 }
             }
         }
-        return found;
+        return found.stream().mapToInt(Integer::intValue).toArray();
     }
 
     private static MapAndRobots getMapAndRobots(final List<String> map) {
         final char[][] chars = LoaderUtils.linesToCharMatrix(map);
-        final Set<Point> robots = new HashSet<>();
+        final List<Integer> robots = new ArrayList<>();
         for (int i = 0; i < chars.length; i++) {
             for (int j = 0; j < chars[0].length; j++) {
                 if (chars[i][j] == '@') {
-                    robots.add(new Point(i, j));
+                    robots.add(i * chars[0].length + j);
                     chars[i][j] = '.';
                 }
             }
         }
-        return new MapAndRobots(chars, robots);
+        return new MapAndRobots(chars, robots.stream().mapToInt(Integer::intValue).toArray());
     }
 
     private static List<MapAndRobots> parseMapsAndRobots(final List<String> resources) {
@@ -188,6 +236,18 @@ public final class D10 {
         return mapsAndRobots;
     }
 
-    private record MapAndRobots(char[][] map, Set<Point> robots) {
+    private record MapAndRobots(char[][] map, int[] robots) {
+    }
+
+    public record RobotState(int[] positions) {
+        @Override
+        public boolean equals(final Object o) {
+            return o instanceof RobotState(int[] positions1) && Arrays.equals(positions, positions1);
+        }
+
+        @Override
+        public int hashCode() {
+            return Arrays.hashCode(positions);
+        }
     }
 }
