@@ -66,7 +66,8 @@ public final class D10 {
         final int[] target = new int[finishingPoints.length];
         for (int i = 0; i < start.length; i++) {
             for (int j = 0; j < start.length; j++) {
-                final long distance = finishingDijkstraResults.get(finishingPoints[j]).dijkstra().getOrDefault(start[i], Long.MAX_VALUE);
+                final long distance = finishingDijkstraResults.get(finishingPoints[j]).dijkstra()
+                        .getOrDefault(start[i], Long.MAX_VALUE);
                 if (distance != Long.MAX_VALUE) {
                     target[i] = finishingPoints[j];
                     break;
@@ -110,13 +111,13 @@ public final class D10 {
                 down[k] = (i + 1) * rowSize + j;
             }
 
-            if (j == 0 || charAt(map,  i * rowSize + j - 1) == '#') {
+            if (j == 0 || charAt(map, i * rowSize + j - 1) == '#') {
                 left[k] = points[k];
             } else {
                 left[k] = i * rowSize + j - 1;
             }
 
-            if (j == rowSize - 1 || charAt(map,  i * rowSize + j + 1) == '#') {
+            if (j == rowSize - 1 || charAt(map, i * rowSize + j + 1) == '#') {
                 right[k] = points[k];
             } else {
                 right[k] = i * rowSize + j + 1;

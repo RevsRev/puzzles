@@ -23,7 +23,8 @@ public final class AStar {
 
         final Map<V, V> cameFrom = new HashMap<>();
         final Map<V, Long> gScore = new HashMap<>();
-        final PriorityQueue<HeuristicEntry<V>> open = new PriorityQueue<>(Comparator.comparingLong(HeuristicEntry::fScore));
+        final PriorityQueue<HeuristicEntry<V>> open =
+                new PriorityQueue<>(Comparator.comparingLong(HeuristicEntry::fScore));
 
         open.add(new HeuristicEntry<>(start, heuristic.apply(start)));
         gScore.put(start, 0L);
@@ -47,7 +48,8 @@ public final class AStar {
                 if (!gScore.containsKey(neighbour.vertx()) || tentativeGScore < gScore.get(neighbour.vertx())) {
                     cameFrom.put(neighbour.vertx(), current);
                     gScore.put(neighbour.vertx(), tentativeGScore);
-                    open.add(new HeuristicEntry<>(neighbour.vertx(), tentativeGScore + heuristic.apply(neighbour.vertx())));
+                    open.add(new HeuristicEntry<>(neighbour.vertx(),
+                            tentativeGScore + heuristic.apply(neighbour.vertx())));
                 }
             }
         }

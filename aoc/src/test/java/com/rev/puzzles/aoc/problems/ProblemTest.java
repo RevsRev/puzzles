@@ -32,7 +32,8 @@ public final class ProblemTest {
             );
     private static final ProblemExecutor<AocCoordinate> PROBLEM_EXECUTOR = DefaultExecutor.create(EXECUTION_LISTENER,
             RESOURCE_LOADER);
-    private static final List<AocCoordinate> SOLVED_PROBLEMS = PROBLEM_LOADER.loadProblemsInRange(null, null).keySet().stream().toList();
+    private static final List<AocCoordinate> SOLVED_PROBLEMS =
+            PROBLEM_LOADER.loadProblemsInRange(null, null).keySet().stream().toList();
 
     @ParameterizedTest
     @MethodSource("solvedProblems")
@@ -71,8 +72,7 @@ public final class ProblemTest {
         }
     }
 
-    public static List<AocCoordinate> solvedProblems()
-    {
+    public static List<AocCoordinate> solvedProblems() {
         return SOLVED_PROBLEMS;
     }
 }
