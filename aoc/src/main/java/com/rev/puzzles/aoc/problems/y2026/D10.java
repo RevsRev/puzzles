@@ -17,18 +17,7 @@ public final class D10 {
     @AocProblemI(year = 2026, day = 10, part = 1, solved = "34741923840")
     public long partOneImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final List<String> resources = resourceLoader.resources();
-
-        final List<MapAndRobots> mapsAndRobots = new ArrayList<>();
-        final List<String> map = new ArrayList<>();
-        for (int i = 0; i < resources.size(); i++) {
-            if (resources.get(i).isBlank()) {
-                mapsAndRobots.add(getMapAndRobots(map));
-                map.clear();
-            } else {
-                map.add(resources.get(i));
-            }
-        }
-        mapsAndRobots.add(getMapAndRobots(map));
+        final List<MapAndRobots> mapsAndRobots = parseMapsAndRobots(resources);
 
         long distanceProduct = 1;
         for (final MapAndRobots mapsAndRobot : mapsAndRobots) {
@@ -36,6 +25,11 @@ public final class D10 {
         }
 
         return distanceProduct;
+    }
+
+    @AocProblemI(year = 2026, day = 10, part = 2)
+    public long partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
+        return 0L;
     }
 
     private long computeDistanceSum(final MapAndRobots mapsAndRobot) {
@@ -73,12 +67,21 @@ public final class D10 {
         return new MapAndRobots(chars, robots);
     }
 
-    @AocProblemI(year = 2026, day = 10, part = 2)
-    public long partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
-        return 0L;
+    private static List<MapAndRobots> parseMapsAndRobots(final List<String> resources) {
+        final List<MapAndRobots> mapsAndRobots = new ArrayList<>();
+        final List<String> map = new ArrayList<>();
+        for (int i = 0; i < resources.size(); i++) {
+            if (resources.get(i).isBlank()) {
+                mapsAndRobots.add(getMapAndRobots(map));
+                map.clear();
+            } else {
+                map.add(resources.get(i));
+            }
+        }
+        mapsAndRobots.add(getMapAndRobots(map));
+        return mapsAndRobots;
     }
 
     private record MapAndRobots(char[][] map, Set<Point> robots) {
     }
-
 }
