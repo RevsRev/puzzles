@@ -61,8 +61,7 @@ public final class D10 {
         final List<Set<Point>> route = AStar.aStar(
                 start,
                 finishingPoints,
-                points -> computeDistancesFromEnd(finishingDijkstraResults, points).values().stream()
-                        .max(Long::compareTo).get(),
+                points -> computeFurthestRobot(finishingDijkstraResults, points),
                 points -> getNeighbourMovesForAllRobots(mapsAndRobot.map, points)
         );
         return route.size() - 1;
@@ -114,19 +113,17 @@ public final class D10 {
                 .collect(Collectors.toSet());
     }
 
-    private static Map<Point, Long> computeDistancesFromEnd(
+    private static long computeFurthestRobot(
             final Map<Point, DijkstraResult<Point>> finishingDijkstraResults,
             final Set<Point> robotPositions) {
-        final Map<Point, Long> distancesFromEnd = new HashMap<>();
+        long distanceBefore = -1L;
         for (final Point p : robotPositions) {
-            long distanceBefore = Long.MAX_VALUE;
             for (final DijkstraResult<Point> finishingDijkstra : finishingDijkstraResults.values()) {
-                final Long distance = finishingDijkstra.dijkstra().getOrDefault(p, Long.MAX_VALUE);
-                distanceBefore = Math.min(distanceBefore, distance);
+                final long distance = finishingDijkstra.dijkstra().getOrDefault(p, -1L);
+                distanceBefore = Math.max(distanceBefore, distance);
             }
-            distancesFromEnd.put(p, distanceBefore);
         }
-        return distancesFromEnd;
+        return distanceBefore;
     }
 
     private long computeDistanceSum(final MapAndRobots mapsAndRobot) {
