@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -265,7 +266,7 @@ public final class D12 {
             final Map<Point, Long> dijkstra = new HashMap<>();
             for (final Point candidate : candidates) {
                 dijkstra.clear();
-                Dijkstra.doDijkstra(dijkstra, candidate, neighbourFinder);
+                Dijkstra.doDijkstra(dijkstra, candidate, Optional.empty(), neighbourFinder);
 
                 for (final Point otherCandidate : candidates) {
                     if (!otherCandidate.equals(candidate)) {
