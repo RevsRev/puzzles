@@ -18,6 +18,7 @@
         <module>math</module>
         <module>utils</module>
         <module>algo</module>
+        <module>data-structures</module>
     </modules>
 
     <properties>
