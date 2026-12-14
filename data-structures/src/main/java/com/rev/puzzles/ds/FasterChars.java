@@ -5,6 +5,7 @@ public final class FasterChars {
     private final char[][] chars;
     private final int height;
     private final int width;
+    private final int size;
 
     private int[][] characterIndex = null;
 
@@ -12,6 +13,7 @@ public final class FasterChars {
         this.chars = chars;
         this.height = chars.length;
         this.width = chars[0].length;
+        this.size = height * width;
     }
 
     public static FasterChars create(final char[][] chars) {
@@ -38,6 +40,19 @@ public final class FasterChars {
         return found == null ? new int[0] : found;
     }
 
+    public int getNeighbour(final int index, final Direction direction) {
+        if (index < 0 || index >= size) {
+            return -1;
+        }
+
+        return switch (direction) {
+            case UP    -> index >= width ? index - width : -1;
+            case DOWN  -> index + width < size ? index + width : -1;
+            case LEFT  -> index % width != 0 ? index - 1 : -1;
+            case RIGHT -> (index + 1) % width != 0 ? index + 1 : -1;
+        };
+    }
+
     private void buildIndex() {
         final int[] counts = new int[Character.MAX_VALUE + 1];
         for (final char[] row : chars) {
@@ -57,6 +72,13 @@ public final class FasterChars {
                 characterIndex[c][fill[c]++] = i * width + j;
             }
         }
+    }
+
+    public enum Direction {
+        UP,
+        RIGHT,
+        DOWN,
+        LEFT
     }
 
 }
