@@ -2,10 +2,10 @@ package com.rev.puzzles.ds;
 
 import org.junit.jupiter.api.Test;
 
-import static com.rev.puzzles.ds.FasterChars.Direction.DOWN;
-import static com.rev.puzzles.ds.FasterChars.Direction.LEFT;
-import static com.rev.puzzles.ds.FasterChars.Direction.RIGHT;
-import static com.rev.puzzles.ds.FasterChars.Direction.UP;
+import static com.rev.puzzles.ds.FasterChars.DOWN;
+import static com.rev.puzzles.ds.FasterChars.LEFT;
+import static com.rev.puzzles.ds.FasterChars.RIGHT;
+import static com.rev.puzzles.ds.FasterChars.UP;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

@@ -1,33 +1,39 @@
 package com.rev.puzzles.aoc.problems.y2026;
 
 import com.rev.puzzles.aoc.framework.AocProblemI;
+import com.rev.puzzles.ds.FasterChars;
+import com.rev.puzzles.ds.IntList;
 import com.rev.puzzles.framework.framework.ProblemResourceLoader;
 import com.rev.puzzles.parse.LoaderUtils;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.Stack;
+import java.util.PriorityQueue;
+import java.util.Queue;
+
+import static com.rev.puzzles.ds.FasterChars.DIRECTIONS;
+import static com.rev.puzzles.ds.FasterChars.DOWN;
+import static com.rev.puzzles.ds.FasterChars.LEFT;
+import static com.rev.puzzles.ds.FasterChars.RIGHT;
+import static com.rev.puzzles.ds.FasterChars.UP;
 
 public final class D09 {
 
-    public static final int[] BOUNDS = new int[] {
-            -1, 0,
-            0, 1,
-            1, 0,
-            0, -1};
-
     private static final Map<Character, Long> PRINT_TIMES = printTimes();
+
+    private final int[] neighbours = new int[2];
+    private final IntList viableDirections = new IntList(4);
+    private final IntList determinedDirections = new IntList(4);
+    private IntList check;
 
     @AocProblemI(year = 2026, day = 9, part = 1, solved = "7987168531")
     public long partOneImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
-        final char[][] board = LoaderUtils.linesToCharMatrix(resourceLoader.resources());
+        final FasterChars board = FasterChars.create(LoaderUtils.linesToCharMatrix(resourceLoader.resources()));
+        check = new IntList(board.size());
 
         fillBoardDeterministically(board);
         return computeScore(board);
@@ -35,14 +41,20 @@ public final class D09 {
 
     @AocProblemI(year = 2026, day = 9, part = 2, solved = "8759582636")
     public long partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
-        final char[][] board = LoaderUtils.linesToCharMatrix(resourceLoader.resources());
+        final FasterChars board = FasterChars.create(LoaderUtils.linesToCharMatrix(resourceLoader.resources()));
+        check = new IntList(board.size());
 
         fillBoardDeterministically(board);
 
-        final int hashCount = getPointsForChar(board, '#').size();
-        final int loopLength = board.length * board[0].length - hashCount;
+        final int hashCount = board.findChars('#').length;
+        final int loopLength = board.size() - hashCount;
 
-        final Set<Point> unresolved = new HashSet<>(getPointsForChar(board, '.'));
+        final List<Integer> list = Arrays.stream(board.findChars('.')).sorted().boxed().toList();
+        final Comparator<Integer> comparator =
+                Comparator.<Integer>comparingInt(i -> viableSymbols(board, i).size())
+                        .thenComparingInt(i -> i);
+        final Queue<Integer> unresolved = new PriorityQueue<>(comparator);
+        unresolved.addAll(list);
 
         final boolean foundLoop = fillBoardDeterministicallyWithOneLoop(unresolved, board, loopLength);
 
@@ -54,25 +66,22 @@ public final class D09 {
     }
 
     private boolean fillBoardDeterministicallyWithOneLoop(
-            final Set<Point> unresolved,
-            final char[][] board,
+            final Queue<Integer> unresolved,
+            final FasterChars board,
             final int loopLength) {
 
-        final Point point = unresolved.stream()
-                .min((p1, p2) -> viableSymbols(board, p1.x, p1.y).size() - viableSymbols(board, p2.x, p2.y).size())
-                .get();
-        final List<Character> characters = viableSymbols(board, point.x, point.y);
+        final Integer point = unresolved.remove();
+        final List<Character> characters = viableSymbols(board, point);
         for (int i = 0; i < characters.size(); i++) {
-            final List<Point> capture = new ArrayList<>();
+            final List<Integer> capture = new ArrayList<>();
             capture.add(point);
 
-            board[point.x][point.y] = characters.get(i);
+            board.set(point, characters.get(i));
             fillBoardDeterministically(board, capture, unresolved, point);
 
-            final Optional<Integer> maybeLoop = findAnyLoop(board, capture);
-            if (maybeLoop.isPresent()) {
-                final int foundLength = maybeLoop.get();
-                if (foundLength != loopLength) {
+            final int maybeLoop = findAnyLoop(board, capture);
+            if (maybeLoop != -1) {
+                if (maybeLoop != loopLength) {
                     unwindCapture(board, capture, unresolved);
                 } else {
                     return true;
@@ -86,226 +95,175 @@ public final class D09 {
                 }
             }
         }
+        unresolved.add(point);
         return false;
     }
 
-    private Optional<Integer> findAnyLoop(final char[][] board, final List<Point> startingPoints) {
-        for (final Point startingPoint : startingPoints) {
-            final Optional<Integer> maybeLoop = traverseLoop(board, startingPoint.x, startingPoint.y);
-            if (maybeLoop.isPresent()) {
+    private int findAnyLoop(final FasterChars board, final List<Integer> startingPoints) {
+        for (final Integer startingPoint : startingPoints) {
+            final int maybeLoop = traverseLoop(board, startingPoint);
+            if (maybeLoop != -1) {
                 return maybeLoop;
             }
         }
-        return Optional.empty();
+        return -1;
     }
 
-    private void unwindCapture(final char[][] board, final List<Point> capture, final Set<Point> unresolved) {
-        for (int i = 0; i < board.length; i++) {
-            for (int j = 0; j < board[0].length; j++) {
-                final Point p = new Point(i, j);
-                if (capture.contains(p)) {
-                    board[i][j] = '.';
-                    unresolved.add(p);
-                }
-            }
+    private void unwindCapture(final FasterChars board, final List<Integer> capture, final Queue<Integer> unresolved) {
+        for (final int index : capture) {
+            board.set(index, '.');
+            unresolved.add(index);
         }
     }
 
-    private Optional<Integer> traverseLoop(final char[][] board, final int i, final int j) {
-        final Point p = new Point(i, j);
-        List<Point> neighbours = getNeighbours(board, i, j);
-        final Point forwards = neighbours.get(0);
-        final Point backwards = neighbours.get(1);
+    private int traverseLoop(final FasterChars board, final int start) {
+        computeNeighbours(board, start);
+        final int forwards = neighbours[0];
 
-        final Deque<Point> queue = new ArrayDeque();
-        queue.add(p);
-
-        Point previous = p;
-        Point current = forwards;
-        while (symbolDetermined(board, current.x, current.y) && (queue.size() == 1 || !queue.peekLast()
-                .equals(queue.peekFirst()))) {
-            queue.add(current);
-            final Point finalPrevious = new Point(previous.x, previous.y);
-            Point next = getNeighbours(board, current.x, current.y).stream()
-                    .filter(point -> !point.equals(finalPrevious)).findAny().orElseThrow();
+        int len = 1;
+        int previous = start;
+        int current = forwards;
+        while (symbolDetermined(board, current) && (len == 1 || current != start)) {
+            len++;
+            computeNeighbours(board, current);
+            final int next = neighbours[0] != previous ? neighbours[0] : neighbours[1];
             previous = current;
             current = next;
         }
 
-        previous = p;
-        current = backwards;
-        while (symbolDetermined(board, current.x, current.y) && (queue.size() == 1 || !queue.peekLast()
-                .equals(queue.peekFirst()))) {
-            queue.add(current);
-            final Point finalPrevious = new Point(previous.x, previous.y);
-            Point next = getNeighbours(board, current.x, current.y).stream()
-                    .filter(point -> !point.equals(finalPrevious)).findAny().orElseThrow();
-            previous = current;
-            current = next;
+        if (current == start && len > 1) {
+            return len;
         }
-
-        if (queue.size() > 1 && queue.peekFirst().equals(queue.peekLast())) {
-            return Optional.of(queue.size() - 1);
-        }
-        return Optional.empty();
+        return -1;
     }
 
-    private List<Point> getNeighbours(final char[][] board, final int i, final int j) {
-        final char symbol = board[i][j];
+    private void computeNeighbours(final FasterChars board, final int index) {
+        final char symbol = board.charAt(index);
         if (symbol == '.' || symbol == '#') {
             throw new RuntimeException("Can't get neighbours for unresolved symbol %s".formatted(symbol));
         }
 
-        return switch (symbol) {
-            case '-' -> List.of(new Point(i, j - 1), new Point(i, j + 1));
-            case '|' -> List.of(new Point(i - 1, j), new Point(i + 1, j));
-            case 'J' -> List.of(new Point(i - 1, j), new Point(i, j - 1));
-            case 'L' -> List.of(new Point(i - 1, j), new Point(i, j + 1));
-            case '7' -> List.of(new Point(i + 1, j), new Point(i, j - 1));
-            case 'F' -> List.of(new Point(i + 1, j), new Point(i, j + 1));
+        switch (symbol) {
+            case '-' -> {
+                neighbours[0] = board.getNeighbour(index, LEFT);
+                neighbours[1] = board.getNeighbour(index, RIGHT);
+            }
+            case '|' -> {
+                neighbours[0] = board.getNeighbour(index, UP);
+                neighbours[1] = board.getNeighbour(index, DOWN);
+            }
+            case 'J' -> {
+                neighbours[0] = board.getNeighbour(index, LEFT);
+                neighbours[1] = board.getNeighbour(index, UP);
+            }
+            case 'L' -> {
+                neighbours[0] = board.getNeighbour(index, RIGHT);
+                neighbours[1] = board.getNeighbour(index, UP);
+            }
+            case '7' -> {
+                neighbours[0] = board.getNeighbour(index, LEFT);
+                neighbours[1] = board.getNeighbour(index, DOWN);
+            }
+            case 'F' -> {
+                neighbours[0] = board.getNeighbour(index, DOWN);
+                neighbours[1] = board.getNeighbour(index, RIGHT);
+            }
             default -> throw new RuntimeException("Can't get neighbours for unknown symbol %s".formatted(symbol));
-        };
-    }
-
-    private List<Point> getPointsForChar(final char[][] board, final char counting) {
-        final List<Point> points = new ArrayList<>();
-        for (int i = 0; i < board.length; i++) {
-            for (int j = 0; j < board.length; j++) {
-                if (board[i][j] == counting) {
-                    points.add(new Point(i, j));
-                }
-            }
         }
-        return points;
     }
 
-    private void fillBoardDeterministically(final char[][] board) {
-        boolean workToDo = true;
-        while (workToDo) {
-            workToDo = false;
-            for (int i = 0; i < board.length; i++) {
-                for (int j = 0; j < board[0].length; j++) {
-                    if (symbolDetermined(board, i, j)) {
-                        continue;
-                    }
-                    List<Character> viableSymbols = viableSymbols(board, i, j);
-                    if (viableSymbols.size() == 1) {
-                        final char deducedSymbol = viableSymbols.getFirst();
-                        if (deducedSymbol != '%') {
-                            workToDo = true;
-                            board[i][j] = deducedSymbol;
+    private void fillBoardDeterministically(final FasterChars board) {
+        long work;
+        do {
+            work = board.iterate(
+                    (b, index) -> {
+                        if (!symbolDetermined(b, index)) {
+                            final List<Character> viableSymbols = viableSymbols(b, index);
+                            if (viableSymbols.size() == 1) {
+                                b.set(index, viableSymbols.getFirst());
+                                return 1L;
+                            }
                         }
-                    }
-                }
-            }
+                        return 0L;
+                    });
         }
+        while (work != 0);
     }
 
     private void fillBoardDeterministically(
-            final char[][] board,
-            final List<Point> capture,
-            final Set<Point> unresolved,
-            final Point seed) {
-        final Stack<Point> check = new Stack<>();
-        check.addAll(neighbourPoints(board, seed).stream().filter(pt -> !symbolDetermined(board, pt)).toList());
+            final FasterChars board,
+            final List<Integer> capture,
+            final Queue<Integer> unresolved,
+            final Integer seed) {
+        check.clear();
+        check.addAll(neighbourPoints(board, seed));
         while (!check.isEmpty()) {
-            final Point pop = check.pop();
-            if (symbolDetermined(board, pop.x, pop.y)) {
+            final int pop = check.pop();
+            if (symbolDetermined(board, pop)) {
                 continue;
             }
-            final List<Character> characters = viableSymbols(board, pop.x, pop.y);
+            final List<Character> characters = viableSymbols(board, pop);
             if (characters.size() == 1) {
-                board[pop.x][pop.y] = characters.getFirst();
+                board.set(pop, characters.getFirst());
                 capture.add(pop);
                 unresolved.remove(pop);
-                check.addAll(neighbourPoints(board, pop).stream().filter(pt -> !symbolDetermined(board, pt)).toList());
+                check.addAll(neighbourPoints(board, pop));
             }
         }
     }
 
-    private static List<Point> neighbourPoints(final char[][] board, final Point point) {
-        final List<Point> retval = new ArrayList<>();
-        if (point.x > 0) {
-            retval.add(new Point(point.x - 1, point.y));
-        }
-        if (point.x < board.length - 1) {
-            retval.add(new Point(point.x + 1, point.y));
-        }
-
-        if (point.y > 0) {
-            retval.add(new Point(point.x, point.y - 1));
-        }
-        if (point.y < board[0].length - 1) {
-            retval.add(new Point(point.x, point.y + 1));
-        }
-        return retval;
+    private static int[] neighbourPoints(final FasterChars board, final int point) {
+        return Arrays.stream(DIRECTIONS).map(dir -> board.getNeighbour(point, dir)).filter(n -> n != -1).toArray();
     }
 
-    private static boolean symbolDetermined(final char[][] board, final Point point) {
-        return symbolDetermined(board, point.x, point.y);
+    private static boolean symbolDetermined(final FasterChars board, final int index) {
+        final char c = board.charAt(index);
+        return c == '|' || c == '-' || c == 'F' || c == '7' || c == 'L' || c == 'J' || c == '#';
+
     }
 
-    private static boolean symbolDetermined(final char[][] board, final int i, final int j) {
-        if (PRINT_TIMES.containsKey(board[i][j])) {
-            return true;
-        }
+    private List<Character> viableSymbols(final FasterChars board, final int index) {
+        viableDirections.clear();
+        determinedDirections.clear();
 
-        if (board[i][j] == '#') {
-            return true;
-        }
-        return false;
-    }
-
-    private List<Character> viableSymbols(final char[][] board, final int i, final int j) {
-        final List<Integer> viableDirections = new ArrayList<>();
-        final List<Integer> determinedDirections = new ArrayList<>();
-        for (int k = 0; k < BOUNDS.length / 2; k++) {
-            final int delI = BOUNDS[2 * k];
-            final int delJ = BOUNDS[2 * k + 1];
-            final int checkI = i + delI;
-            final int checkJ = j + delJ;
-
-
-            if (checkI < 0 || checkI >= board.length || checkJ < 0 || checkJ >= board[0].length) {
+        for (final int dir : DIRECTIONS) {
+            final int neighbour = board.getNeighbour(index, dir);
+            if (neighbour == -1) {
                 continue;
             }
 
-            char tile = board[checkI][checkJ];
-            if (tile == '.') {
-                viableDirections.add(k);
+            final char c = board.charAt(neighbour);
+            if (c == '#') {
                 continue;
             }
 
-            if (tile == '#') {
+            if (c == '.') {
+                viableDirections.add(dir);
                 continue;
             }
 
-            if (k == 0) { //above
-                if (tile == '|' || tile == 'F' || tile == '7') {
-                    determinedDirections.add(k);
+            switch (dir) {
+                case UP -> {
+                    if (c == '|' || c == 'F' || c == '7') {
+                        determinedDirections.add(dir);
+                    }
                 }
-                continue;
-            }
-
-            if (k == 1) { //right
-                if (tile == '-' || tile == '7' || tile == 'J') {
-                    determinedDirections.add(k);
+                case RIGHT -> {
+                    if (c == '-' || c == '7' || c == 'J') {
+                        determinedDirections.add(dir);
+                    }
                 }
-                continue;
-            }
-
-            if (k == 2) { //below
-                if (tile == '|' || tile == 'J' || tile == 'L') {
-                    determinedDirections.add(k);
+                case DOWN -> {
+                    if (c == '|' || c == 'J' || c == 'L') {
+                        determinedDirections.add(dir);
+                    }
                 }
-                continue;
-            }
-
-            if (k == 3) { //left
-                if (tile == '-' || tile == 'L' || tile == 'F') {
-                    determinedDirections.add(k);
+                case LEFT -> {
+                    if (c == '-' || c == 'L' || c == 'F') {
+                        determinedDirections.add(dir);
+                    }
                 }
-                continue;
+                default -> throw new IllegalArgumentException();
             }
         }
 
@@ -314,16 +272,17 @@ public final class D09 {
         }
 
         if (determinedDirections.size() == 2) {
-            int firstDir = determinedDirections.stream().min(Integer::compare).get();
-            int secondDir = determinedDirections.stream().max(Integer::compare).get();
+            final int firstDir = determinedDirections.get(0);
+            final int secondDir = determinedDirections.get(1);
 
             return List.of(computeCharacterFromDirectionIndexes(firstDir, secondDir));
         }
 
         if (determinedDirections.size() == 1) {
             final List<Character> feasible = new ArrayList<>();
-            final int determinedDirection = determinedDirections.getFirst();
-            for (Integer viableDirection : viableDirections) {
+            final int determinedDirection = determinedDirections.get(0);
+            for (int i = 0; i < viableDirections.size(); i++) {
+                final int viableDirection = viableDirections.get(i);
                 if (viableDirection != determinedDirection) {
                     feasible.add(computeCharacterFromDirectionIndexes(determinedDirection, viableDirection));
                 }
@@ -341,42 +300,43 @@ public final class D09 {
     }
 
     private static char computeCharacterFromDirectionIndexes(final int firstDir, final int secondDir) {
-        if (firstDir > secondDir) {
-            return computeCharacterFromDirectionIndexes(secondDir, firstDir);
-        }
-
-        if (firstDir == 0) {
-            if (secondDir == 1) {
-                return 'L';
-            } else if (secondDir == 2) {
-                return '|';
-            } else if (secondDir == 3) {
-                return 'J';
-            }
-        } else if (firstDir == 1) {
-            if (secondDir == 2) {
-                return 'F';
-            } else if (secondDir == 3) {
-                return '-';
-            }
-        } else if (firstDir == 2) {
-            if (secondDir == 3) {
-                return '7';
-            }
-        }
-        throw new RuntimeException("Should be impossible?");
+        return switch (firstDir) {
+            case UP -> switch (secondDir) {
+                case RIGHT -> 'L';
+                case DOWN -> '|';
+                case LEFT -> 'J';
+                default -> throw new IllegalArgumentException();
+            };
+            case RIGHT -> switch (secondDir) {
+                case UP -> 'L';
+                case DOWN -> 'F';
+                case LEFT -> '-';
+                default -> throw new IllegalArgumentException();
+            };
+            case DOWN -> switch (secondDir) {
+                case UP -> '|';
+                case RIGHT -> 'F';
+                case LEFT -> '7';
+                default -> throw new IllegalArgumentException();
+            };
+            case LEFT -> switch (secondDir) {
+                case UP -> 'J';
+                case RIGHT -> '-';
+                case DOWN -> '7';
+                default -> throw new IllegalArgumentException();
+            };
+            default -> throw new IllegalArgumentException();
+        };
     }
 
-    private static long computeScore(final char[][] board) {
-        long score = 0;
-        for (int i = 0; i < board.length; i++) {
-            for (int j = 0; j < board[0].length; j++) {
-                if (board[i][j] != '.' && board[i][j] != '#') {
-                    score += (1 + i + 1000L * j) * PRINT_TIMES.get(board[i][j]);
-                }
+    private static long computeScore(final FasterChars board) {
+        return board.iterate((b, index) -> {
+            final char c = b.charAt(index);
+            if (c != '.' && c != '#') {
+                return (1 + b.row(index) + 1000L * b.column(index)) * PRINT_TIMES.get(c);
             }
-        }
-        return score;
+            return 0L;
+        });
     }
 
     private static Map<Character, Long> printTimes() {
@@ -390,6 +350,4 @@ public final class D09 {
         return printTimes;
     }
 
-    private record Point(int x, int y) {
-    }
 }
