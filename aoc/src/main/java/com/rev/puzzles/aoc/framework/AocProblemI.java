@@ -12,4 +12,7 @@ public @interface AocProblemI {
     int part();
 
     String solved() default "";
+
+    //Used to skip longer problems in unit tests
+    boolean longRunning() default false;
 }

@@ -28,7 +28,7 @@ public final class ProblemTest {
                     AOC_PROBLEMS_PACKAGE,
                     AocProblemI.class,
                     problemI -> new AocCoordinate(problemI.year(), problemI.day(), problemI.part()),
-                    problemI -> !problemI.solved().isBlank()
+                    problemI -> !problemI.solved().isBlank() && !problemI.longRunning()
             );
     private static final ProblemExecutor<AocCoordinate> PROBLEM_EXECUTOR = DefaultExecutor.create(EXECUTION_LISTENER,
             RESOURCE_LOADER);

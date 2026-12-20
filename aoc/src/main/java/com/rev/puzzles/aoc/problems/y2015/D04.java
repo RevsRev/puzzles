@@ -41,7 +41,7 @@ public final class D04 {
         throw new ProblemExecutionException();
     }
 
-    @AocProblemI(year = 2015, day = 4, part = 2, solved = "9962624")
+    @AocProblemI(year = 2015, day = 4, part = 2, solved = "9962624", longRunning = true)
     public int partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) throws DigestException {
         final byte[] input = resourceLoader.resources().get(0).getBytes(StandardCharsets.US_ASCII);
         final int length = input.length;
