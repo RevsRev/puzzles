@@ -14,7 +14,7 @@ import java.util.TreeMap;
 
 public final class D21 {
 
-    @AocProblemI(year = 2015, day = 21, part = 1)
+    @AocProblemI(year = 2015, day = 21, part = 1, solved = "111")
     public Integer partOneImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final Player boss = loadBoss(resourceLoader);
         final List<Attributes> weapons = loadWeapons();
@@ -33,7 +33,7 @@ public final class D21 {
         throw new ProblemExecutionException("No solution could be found");
     }
 
-    @AocProblemI(year = 2015, day = 21, part = 2)
+    @AocProblemI(year = 2015, day = 21, part = 2, solved = "188")
     public Integer partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final Player boss = loadBoss(resourceLoader);
         final List<Attributes> weapons = loadWeapons();

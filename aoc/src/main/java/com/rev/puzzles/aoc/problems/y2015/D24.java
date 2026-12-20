@@ -12,7 +12,7 @@ import java.util.List;
 
 public final class D24 {
 
-    @AocProblemI(year = 2015, day = 24, part = 1)
+    @AocProblemI(year = 2015, day = 24, part = 1, solved = "11266889531")
     public Long partOneImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final Long[] packages = loadPackages(resourceLoader);
         long target = ArrayUtils.sum(packages) / 3;
@@ -46,7 +46,7 @@ public final class D24 {
         return minQuantumEntanglement;
     }
 
-    @AocProblemI(year = 2015, day = 24, part = 2)
+    @AocProblemI(year = 2015, day = 24, part = 2, solved = "77387711")
     public Long partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final Long[] packages = loadPackages(resourceLoader);
         long target = ArrayUtils.sum(packages) / 4;
