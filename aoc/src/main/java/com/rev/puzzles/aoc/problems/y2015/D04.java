@@ -16,7 +16,7 @@ public final class D04 {
     public D04() throws NoSuchAlgorithmException {
     }
 
-    @AocProblemI(year = 2015, day = 4, part = 1)
+    @AocProblemI(year = 2015, day = 4, part = 1, solved = "yzbqklnj282749")
     public String partOneImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final String input = resourceLoader.resources().get(0);
         for (int i = 0; i < Integer.MAX_VALUE; i++) {
@@ -30,7 +30,7 @@ public final class D04 {
         throw new ProblemExecutionException();
     }
 
-    @AocProblemI(year = 2015, day = 4, part = 2)
+    @AocProblemI(year = 2015, day = 4, part = 2, solved = "yzbqklnj9962624")
     public String partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
         final String input = resourceLoader.resources().get(0);
         for (int i = 0; i < Integer.MAX_VALUE; i++) {
