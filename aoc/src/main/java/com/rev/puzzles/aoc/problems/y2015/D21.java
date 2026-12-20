@@ -76,13 +76,9 @@ public final class D21 {
         Attributes[] armorsArr = armors.toArray(new Attributes[armors.size()]);
         Attributes[] ringsArr = rings.toArray(new Attributes[rings.size()]);
 
-        Attributes[] weaponsSubset = new Attributes[1];
-        Attributes[] armorsSubset = new Attributes[1];
-        Attributes[] ringsSubset = new Attributes[2];
-
-        List<Attributes[]> weaponChoices = SetUtils.subsetsOfSizeLeqN(weaponsArr, weaponsSubset);
-        List<Attributes[]> armorChoices = SetUtils.subsetsOfSizeLeqN(armorsArr, armorsSubset);
-        List<Attributes[]> ringChoices = SetUtils.subsetsOfSizeLeqN(ringsArr, ringsSubset);
+        List<Attributes[]> weaponChoices = SetUtils.subsetsOfSizeLeqN(weaponsArr, 1);
+        List<Attributes[]> armorChoices = SetUtils.subsetsOfSizeLeqN(armorsArr, 1);
+        List<Attributes[]> ringChoices = SetUtils.subsetsOfSizeLeqN(ringsArr, 2);
 
         for (int i = 0; i < weaponChoices.size(); i++) {
 

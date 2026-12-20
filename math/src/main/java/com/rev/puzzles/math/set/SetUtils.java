@@ -39,8 +39,8 @@ public final class SetUtils {
         return Arrays.copyOfRange(retval, 0, newLength);
     }
 
-    public static <T> List<T[]> subsetsOfSizeN(final T[] input, final T[] set) {
-        return subsetsOfSizeN(input, set, 0);
+    public static <T> List<T[]> subsetsOfSizeN(final T[] input, final int n) {
+        return subsetsOfSizeN(input, newArray(input, n), 0);
     }
 
     public static <T> List<T[]> subsetsOfSizeN(final T[] input, final T[] set, final int inputStart) {
@@ -67,23 +67,23 @@ public final class SetUtils {
         }
     }
 
-    public static <T> List<T[]> subsetsOfSizeLeqN(final T[] input, final T[] set) {
-        return subsetsOfSizeLeqN(input, set, 0);
+    public static <T> List<T[]> subsetsOfSizeLeqN(final T[] input, final int n) {
+        return subsetsOfSizeLeqN(input, newArray(input, n), 0);
     }
 
-    public static <T> List<T[]> subsetsOfSizeLeqN(final T[] input, final T[] set, final int inputStart) {
+    public static <T> List<T[]> constrainedSetsOfSizeLeqN(final T[] input, final int n,
+                                                          final Constraint<T> constraint) {
+        return constrainedSetsOfSizeLeqN(input, newArray(input, n), 0, constraint);
+    }
+
+    private static <T> List<T[]> subsetsOfSizeLeqN(final T[] input, final T[] set, final int inputStart) {
         return constrainedSetsOfSizeLeqN(input, set, inputStart, Constraint.unconstrained());
     }
 
-    public static <T> List<T[]> constrainedSetsOfSizeLeqN(final T[] input, final T[] set,
-                                                          final Constraint<T> constraint) {
-        return constrainedSetsOfSizeLeqN(input, set, 0, constraint);
-    }
-
-    public static <T> List<T[]> constrainedSetsOfSizeLeqN(final T[] input, final T[] set, final int inputStart,
-                                                          final Constraint<T> constraint) {
+    private static <T> List<T[]> constrainedSetsOfSizeLeqN(final T[] input, final T[] set, final int inputStart,
+                                                           final Constraint<T> constraint) {
         final List<T[]> results = new ArrayList<>();
-        Consumer<T[]> consumer = arr -> results.add(arr);
+        Consumer<T[]> consumer = results::add;
         constrainedSetsOfSizeLeqN(input, set, inputStart, 0, constraint, consumer);
         return results;
     }
@@ -108,7 +108,16 @@ public final class SetUtils {
         }
     }
 
+    private static <T> T[] newArray(final T[] input, final int n) {
+        final T[] arr = Arrays.copyOf(input, n);
+        for (int i = 0; i < Math.min(n, input.length); i++) {
+            arr[i] = null;
+        }
+        return arr;
+    }
+
     public static final class Constraint<T> {
+
         private final BiFunction<Integer, T[], Boolean> earlyExit;
         private final BiFunction<Integer, T[], Boolean> constraint;
 
