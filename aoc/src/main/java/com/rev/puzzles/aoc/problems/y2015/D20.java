@@ -11,9 +11,9 @@ public final class D20 {
     public static final int PART_TWO_PRESENTS_LIMIT = 50;
 
     @AocProblemI(year = 2015, day = 20, part = 1, solved = "665280")
-    public long partOneImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
-        final long target = Long.parseLong(resourceLoader.resources().get(0)) / 10;
-        long[] cache = new long[(int) target + 1];
+    public int partOneImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
+        final int target = Integer.parseInt(resourceLoader.resources().get(0)) / 10;
+        int[] cache = new int[target + 1];
 
         for (int i = 1; i <= target; i++) {
             int j = i;
@@ -29,9 +29,9 @@ public final class D20 {
     }
 
     @AocProblemI(year = 2015, day = 20, part = 2, solved = "705600")
-    public long partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
-        final long target = Long.parseLong(resourceLoader.resources().get(0)) / 11L + 1;
-        long[] cache = new long[(int) target + 1];
+    public int partTwoImpl(final ProblemResourceLoader<List<String>> resourceLoader) {
+        final int target = Integer.parseInt(resourceLoader.resources().get(0)) / 11 + 1;
+        int[] cache = new int[target + 1];
 
         for (int i = 1; i <= target; i++) {
             int j = i;
